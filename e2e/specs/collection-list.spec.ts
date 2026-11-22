@@ -57,6 +57,65 @@ test('persists filter changes in the URL', async ({ page }) => {
 });
 
 for (const [width, columns] of [
+  [320, 2],
+  [390, 2],
+  [1440, 4],
+]) {
+  test(`fits the Classic summary at ${width}px while loading and after it loads`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route('**/collection?*', (route) =>
+      route.fulfill({ json: { data: { collections: [] } } }),
+    );
+    let releaseStatistics!: () => void;
+    const pendingStatistics = new Promise<void>((resolve) => {
+      releaseStatistics = resolve;
+    });
+    await page.route('**/collection/statistics*', async (route) => {
+      await pendingStatistics;
+      await route.fulfill({
+        json: {
+          data: { total_count: 1234, completed_count: 1000, backlog_count: 234, limited_count: 25 },
+        },
+      });
+    });
+
+    await page.goto('/');
+    const summary = page.getByTestId('collection-statistics');
+    const checkLayout = async () => {
+      const layout = await summary.evaluate((section) => {
+        const cells = Array.from(section.firstElementChild!.children);
+        return {
+          metrics: cells.length,
+          rows: getComputedStyle(section.firstElementChild!).gridTemplateRows.split(' ').length,
+          fits: section.scrollWidth <= section.clientWidth,
+          contentFits: cells.every((cell) => {
+            const icon = cell.firstElementChild!.getBoundingClientRect();
+            const text = cell.lastElementChild!;
+            const bounds = text.getBoundingClientRect();
+            return (
+              icon.right < bounds.left && bounds.width > 0 && text.scrollWidth <= text.clientWidth
+            );
+          }),
+        };
+      });
+      expect(layout).toEqual({ metrics: 4, rows: 4 / columns, fits: true, contentFits: true });
+    };
+
+    try {
+      await expect(summary).toBeVisible();
+      await expect(summary.getByText('Total Items', { exact: true })).toHaveCount(0);
+      await checkLayout();
+    } finally {
+      releaseStatistics();
+    }
+    await expect(summary.getByText('P-Bandai / Limited', { exact: true })).toBeVisible();
+    await checkLayout();
+  });
+}
+
+for (const [width, columns] of [
   [390, 2],
   [820, 4],
   [1440, 5],

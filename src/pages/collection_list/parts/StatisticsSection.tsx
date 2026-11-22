@@ -1,6 +1,5 @@
 import { Box, Flex, Grid, Icon, Skeleton, Stat } from '@chakra-ui/react';
 import { BoxIcon, CheckCircle2, Clock, Star } from 'lucide-react';
-import { Fragment } from 'react';
 import useCollectionStatistics from '../hooks/useCollectionStatistics';
 
 interface StatisticsSectionProps {
@@ -33,54 +32,50 @@ const StatisticsSection = ({ variant = 'light' }: StatisticsSectionProps) => {
       color={isDark ? 'shelves.text' : undefined}
       py={{ base: 4, md: 5 }}
       boxShadow={isDark ? 'none' : 'sm'}
-      overflowX={isDark ? undefined : 'auto'}
+      data-testid="collection-statistics"
     >
       <Grid
-        display={isDark ? 'grid' : 'flex'}
         templateColumns={{ base: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }}
         alignItems="center"
         justifyContent="space-evenly"
-        gap={isDark ? { base: 5, md: 0 } : 0}
+        gap={{ base: isDark ? 5 : 3, md: 0 }}
         w="full"
       >
         {metrics.map(({ label, value, icon, color }, index) => (
-          <Fragment key={label}>
-            {!isDark && index > 0 && <Box w="1px" h="36px" bg="gray.200" flexShrink={0} />}
-            <Flex
-              align="center"
-              gap={2}
-              px={{ base: 2, md: 4 }}
-              minW={0}
-              borderLeftWidth={
-                isDark && index > 0 ? { base: index % 2 ? '1px' : '0', md: '1px' } : '0'
-              }
-              borderColor="shelves.border"
-            >
-              {isLoading ? (
-                <>
-                  <Skeleton boxSize="28px" flexShrink={0} borderRadius="md" />
-                  <Flex direction="column" gap={1}>
-                    <Skeleton h="24px" w="40px" />
-                    <Skeleton h="14px" w="64px" />
-                  </Flex>
-                </>
-              ) : (
-                <>
-                  <Icon as={icon} flexShrink={0} boxSize={isDark ? 7 : 9} color={color} />
-                  <Stat.Root gap={0} minW={0}>
-                    <Stat.ValueText>{value ?? 0}</Stat.ValueText>
-                    <Stat.Label
-                      color={isDark ? 'shelves.muted' : undefined}
-                      fontSize="sm"
-                      whiteSpace="normal"
-                    >
-                      {label}
-                    </Stat.Label>
-                  </Stat.Root>
-                </>
-              )}
-            </Flex>
-          </Fragment>
+          <Flex
+            key={label}
+            align="center"
+            gap={2}
+            px={{ base: 2, md: 4 }}
+            minW={0}
+            borderLeftWidth={index > 0 ? { base: index % 2 ? '1px' : '0', md: '1px' } : '0'}
+            borderColor={isDark ? 'shelves.border' : 'gray.200'}
+          >
+            {isLoading ? (
+              <>
+                <Skeleton boxSize={isDark ? 7 : 9} flexShrink={0} borderRadius="md" />
+                <Flex direction="column" gap={1} minW={isDark ? undefined : 0}>
+                  <Skeleton h="24px" w="40px" maxW={isDark ? undefined : 'full'} />
+                  <Skeleton h="14px" w="64px" maxW={isDark ? undefined : 'full'} />
+                </Flex>
+              </>
+            ) : (
+              <>
+                <Icon as={icon} flexShrink={0} boxSize={isDark ? 7 : 9} color={color} />
+                <Stat.Root gap={0} minW={0}>
+                  <Stat.ValueText>{value ?? 0}</Stat.ValueText>
+                  <Stat.Label
+                    color={isDark ? 'shelves.muted' : undefined}
+                    fontSize="sm"
+                    whiteSpace="normal"
+                    overflowWrap={isDark ? undefined : 'anywhere'}
+                  >
+                    {label}
+                  </Stat.Label>
+                </Stat.Root>
+              </>
+            )}
+          </Flex>
         ))}
       </Grid>
     </Box>
