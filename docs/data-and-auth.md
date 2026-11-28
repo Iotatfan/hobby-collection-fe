@@ -61,6 +61,10 @@ Application code reads configuration through `src/config/env.ts`.
 | `env.apiBaseUrl`          | `window.__APP_CONFIG__.API_BASE_URL`          | `VITE_API_BASE_URL`          |
 | `env.cloudinaryCloudName` | `window.__APP_CONFIG__.CLOUDINARY_CLOUD_NAME` | `VITE_CLOUDINARY_CLOUD_NAME` |
 
-Each nonempty runtime setting takes precedence over its build-time fallback. `index.html` loads `/app-config.js`; the source default is `public/app-config.js`. Keep public configuration free of credentials. Use existing Cloudinary URL helpers rather than rebuilding image URLs in components.
+Each nonempty runtime setting takes precedence over its build-time fallback. For local development, copy [`.env.example`](../.env.example) to `.env` and point `VITE_API_BASE_URL` at the collection API. Use the existing Cloudinary URL helpers when rendering images.
+
+`index.html` loads the browser runtime configuration before the app bundle. The source file is [`public/app-config.js`](../public/app-config.js). Use public settings such as the API URL and Cloudinary cloud name for both runtime and build-time configuration, since browsers can read these values.
+
+To deploy with build-time browser settings, set the `VITE_*` values before running `npm run deploy`. To deploy with browser runtime settings, run `npm run build`, set the values in `dist/client/app-config.js`, then run `npx wrangler deploy` to upload the configured build. Use the direct Wrangler command for this sequence because `npm run deploy` rebuilds the assets.
 
 Worker bindings are separate from browser runtime configuration. `src/worker.ts` reads `API_BASE_URL` with `VITE_API_BASE_URL` fallback, and `CLOUDINARY_CLOUD_NAME` with `VITE_CLOUDINARY_CLOUD_NAME` fallback, for bot metadata requests. Relative Cloudinary image paths have leading slashes removed before detection and URL construction; without a cloud name, they fall back to the favicon. It serves normal requests through `ASSETS` and rewrites HTML for bots visiting numeric `/item/:id/...`, `/collection/:id/...`, and `/shelves/collection/:id/...` paths. These paths use the same collection metadata and preserve the requested URL in `og:url`. Setting Worker bindings alone does not populate `window.__APP_CONFIG__`.

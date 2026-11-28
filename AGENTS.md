@@ -6,11 +6,11 @@ Agent entry point for this React application for browsing hobby collections and 
 
 Read the relevant guides before working in their areas. These linked files contain repository guidance; they are not automatically scoped instructions for the source directories they describe.
 
-| Task                                                                                 | Guide                                               |
-| ------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| Pages, routes, layouts, shelves, animation, accessibility                            | [Architecture](.agents/architecture.md)             |
-| API calls, authentication, shared types, uploads, caching, environment configuration | [Data and authentication](.agents/data-and-auth.md) |
-| Commands, checks, secrets, Playwright, preview and deployment                        | [Validation](.agents/validation.md)                 |
+| Task                                                                                 | Guide                                            |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| Pages, routes, layouts, shelves, animation, accessibility                            | [Architecture](docs/architecture.md)             |
+| API calls, authentication, shared types, uploads, caching, environment configuration | [Data and authentication](docs/data-and-auth.md) |
+| Commands, checks, secrets, Playwright, preview and deployment                        | [Validation](docs/validation.md)                 |
 
 Keep these guides aligned with source changes. Source files and configuration establish current behavior; investigate discrepancies before carrying outdated documentation into new code.
 

@@ -20,7 +20,7 @@
 
 ## Typography
 
-Geist Variable is bundled at the app entry point and used by the Chakra body and heading tokens. Reuse the shared home, page, section, item, body, control label, and metadata text styles in the theme. Loading headings use the same style as their loaded counterparts.
+Geist Variable is bundled at the app entry point and used by the Chakra body and heading tokens. Reuse the shared home, page, section, item, body, control label, and metadata text styles in the [Chakra theme](../src/theme/index.ts). Loading headings use the same style as their loaded counterparts.
 
 ## Routes and layout ownership
 

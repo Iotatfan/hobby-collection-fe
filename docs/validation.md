@@ -18,12 +18,12 @@
 | `npm run test:e2e:report` | Open the HTML test report                                  |
 | `npm run deploy`          | Build and deploy the Worker; changes external state        |
 
-The Vite configuration includes React and Cloudflare plugins. Wrangler's source configuration points assets at `dist/client`, enables SPA fallback, and runs the Worker first for `/item/*`, `/collection/*`, and `/shelves/collection/*`. Preview is a local Worker preview, rather than Vite's static preview command. Do not deploy merely to validate a local change.
+The Vite configuration includes React and Cloudflare plugins. [Wrangler configuration](../wrangler.jsonc) points assets at `dist/client`, enables SPA fallback, and runs the Worker first for `/item/*`, `/collection/*`, and `/shelves/collection/*`. Use `npm run preview` to validate Worker behavior locally. `npm run deploy` rebuilds before uploading the Worker and assets, so supply browser build-time values before invoking it or follow the [runtime configuration guide](data-and-auth.md#runtime-and-deployment-configuration) for a post-build configuration step.
 
 ## Choose checks by impact
 
 - For application TypeScript/UI changes, run `npm run build`, lint, and formatting checks relevant to the edit. Run the affected Playwright suites when behavior changes.
-- For documentation-only edits, inspect referenced source facts and relative links, then run `npx prettier AGENTS.md .agents/architecture.md .agents/data-and-auth.md .agents/validation.md --check` for these guides. Application builds and browser tests are unnecessary for Markdown-only changes.
+- For documentation-only edits, verify source facts and relative links, then run Prettier on the affected Markdown. To check the README and all three guides, run `npx prettier --check README.md "docs/*.md"`.
 - Avoid broad formatting rewrites. Run Prettier against explicit changed paths when formatting a focused edit.
 - Report the checks run, their results, and any environmental blockers. Distinguish existing failures from regressions without silently changing unrelated configuration.
 
@@ -42,13 +42,7 @@ The Vite configuration includes React and Cloudflare plugins. Wrangler's source 
 
 `playwright.config.ts` runs specs from `e2e/specs` using Chromium (Desktop Chrome). It enables parallel execution, two retries and two workers in CI, and retains failure screenshots/videos plus first-retry traces.
 
-Install the Chromium browser with `npx playwright install chromium` when the environment lacks it. Run a focused suite with, for example:
-
-```sh
-npm run test:e2e -- e2e/specs/collection-list.spec.ts
-npm run test:e2e -- e2e/specs/collection-shelves.spec.ts
-npm run test:e2e -- e2e/specs/shelf-motion.spec.ts
-```
+Install the Chromium browser with `npx playwright install chromium` when the environment lacks it.
 
 The default base URL is `http://127.0.0.1:4173`. Without `PLAYWRIGHT_BASE_URL`, Playwright launches `npm run build && npm run preview -- --host 127.0.0.1 --port 4173` and waits for that URL, reusing a server outside CI.
 
@@ -56,21 +50,29 @@ There is a command mismatch to account for: `preview` now executes `wrangler dev
 
 ```powershell
 # Terminal 1
-npm run dev -- --host 127.0.0.1 --port 4173
+npm run dev -- --host 127.0.0.1 --port 4173 --strictPort
 
 # Terminal 2
 $env:PLAYWRIGHT_BASE_URL = 'http://127.0.0.1:4173'
-npm run test:e2e -- e2e/specs/collection-shelves.spec.ts
-Remove-Item Env:PLAYWRIGHT_BASE_URL
+npm run test:e2e
 ```
 
-An explicit `PLAYWRIGHT_BASE_URL` disables Playwright-managed server startup. Use a local server under your control; existing tests mock API requests and image responses rather than requiring production data. This development-server workflow validates browser behavior, not production Worker metadata rewriting.
+With `PLAYWRIGHT_BASE_URL` still set in terminal 2, run any focused suite you need.
+
+```powershell
+npm run test:e2e -- e2e/specs/collection-list.spec.ts
+npm run test:e2e -- e2e/specs/collection-shelves.spec.ts
+npm run test:e2e -- e2e/specs/shelf-motion.spec.ts
+```
+
+An explicit `PLAYWRIGHT_BASE_URL` disables Playwright-managed server startup. Existing tests mock API requests and image responses against the local development server. Use the Worker preview to check production metadata rewriting. When finished, clear the PowerShell setting with `Remove-Item Env:PLAYWRIGHT_BASE_URL`.
 
 ## Existing suites and regression scenarios
 
 | Suite                        | Responsibilities                                                                                                             |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `collection-list.spec.ts`    | List pagination fallback and URL filter persistence                                                                          |
+| `collection-detail.spec.ts`  | Classic detail adjacent-image preloading and stale selection handling                                                        |
 | `collection-form.spec.ts`    | Create/edit submission locking, failure recovery, description preservation                                                   |
 | `collection-shelves.spec.ts` | Shelf/category/detail behavior, loading, caching, pagination, navigation, motion, gallery, accessibility                     |
 | `shelf-motion.spec.ts`       | MotionRegistry cancellation, replacement work, generation isolation                                                          |
