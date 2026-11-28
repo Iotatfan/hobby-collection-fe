@@ -135,18 +135,18 @@ const ItemCard: React.FC<IItemCard> = ({
         </Box>
 
         <Card.Body p={2} gap={1}>
-          <Card.Title truncate lineClamp={2} fontSize={'md'} fontWeight="bold" pb="6px">
+          <Card.Title truncate lineClamp={2} textStyle="itemTitle" pb="6px">
             {title}
           </Card.Title>
           <Box>
             <ReleaseBadge release={releaseType} fontSize="xs" fontWeight="medium" />
             {shouldShowBacklogLabel && (
-              <Text mt={1} fontSize="xs" fontWeight="medium" color="blackAlpha.900">
+              <Text mt={1} textStyle="metadata" color="blackAlpha.900">
                 Backlog
               </Text>
             )}
             {statusDateLabel && (
-              <Text mt={1} fontSize="xs" fontWeight="medium" color="blackAlpha.900">
+              <Text mt={1} textStyle="metadata" color="blackAlpha.900">
                 {dateLabelPrefix}: {statusDateLabel}
               </Text>
             )}
@@ -159,6 +159,8 @@ const ItemCard: React.FC<IItemCard> = ({
   if (isClickable) {
     return (
       <RouterLink
+        aria-label={title}
+        state={{ fromClassicList: true }}
         to={`/collection/${id}/${slugify(title)}`}
         style={{ display: 'block', width: '100%' }}
       >

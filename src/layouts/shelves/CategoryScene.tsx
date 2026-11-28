@@ -28,7 +28,7 @@ import FilterShelfMotion from '@/pages/collection_shelf/parts/FilterShelfMotion'
 const MotionBox = motion.create(Box);
 export default function CategoryScene({ data }: { data?: CategorySceneData }) {
   const location = useLocation();
-  const categorySlug = location.pathname.split('/')[3];
+  const categorySlug = location.pathname.split('/')[2];
   const category = isCategory(categorySlug) ? categorySlug : undefined;
   const config = category ? categories[category] : undefined;
   const name = data?.name;
@@ -70,7 +70,7 @@ export default function CategoryScene({ data }: { data?: CategorySceneData }) {
   }, [category, ready, loading, error, complete, load, active]);
   const back = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (state?.origin?.path === '/shelves' && canReturn(state.origin)) {
+    if (state?.origin?.path === '/' && canReturn(state.origin)) {
       event.preventDefault();
       navigate(-1);
     }
@@ -108,10 +108,10 @@ export default function CategoryScene({ data }: { data?: CategorySceneData }) {
           <Link focusRing="none" focusVisibleRing="outside" asChild color="shelves.link" mb={6}>
             <RouterLink
               data-shelf-back=""
-              to="/shelves"
+              to="/"
               onClick={back}
-              onMouseEnter={() => warmShelfRoute('/shelves')}
-              onFocus={() => warmShelfRoute('/shelves')}
+              onMouseEnter={() => warmShelfRoute('/')}
+              onFocus={() => warmShelfRoute('/')}
             >
               <ArrowLeft size={18} /> Back to shelves
             </RouterLink>
@@ -121,7 +121,7 @@ export default function CategoryScene({ data }: { data?: CategorySceneData }) {
           <ScenePart role="information">
             <Box as="nav" aria-label="Breadcrumb" color="shelves.muted" mb={4}>
               <Link asChild color="shelves.link">
-                <RouterLink to="/shelves" onClick={back}>
+                <RouterLink to="/" onClick={back}>
                   Collection
                 </RouterLink>
               </Link>
@@ -132,7 +132,7 @@ export default function CategoryScene({ data }: { data?: CategorySceneData }) {
                 {config?.name || 'Category'}
               </Text>
             </Box>
-            <Text as="h1" tabIndex={-1} fontSize="3xl" fontWeight="bold">
+            <Text as="h1" tabIndex={-1} textStyle="pageTitle">
               {config?.name || shelfName || 'Category unavailable'}
             </Text>
           </ScenePart>

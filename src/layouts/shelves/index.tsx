@@ -53,12 +53,12 @@ type Scene = {
   detailTitle?: string;
 };
 const sceneId = (location: Location) => location.pathname;
-const browsing = (scene: Scene) => !scene.location.pathname.startsWith('/shelves/collection/');
+const browsing = (scene: Scene) => !scene.location.pathname.startsWith('/item/');
 function retainScenes(scenes: Scene[], current: Scene, source?: Scene | null) {
-  const overview = scenes.find((scene) => scene.location.pathname === '/shelves');
+  const overview = scenes.find((scene) => scene.location.pathname === '/');
   const category = [...scenes]
     .reverse()
-    .find((scene) => scene.location.pathname.startsWith('/shelves/category/'));
+    .find((scene) => scene.location.pathname.startsWith('/shelf/'));
   const candidates = [
     current,
     ...(source && source.id !== current.id ? [source] : []),
@@ -215,8 +215,8 @@ export default function ShelvesWorkspace() {
   // An interrupted navigation continues from the scene currently visible to the visitor.
   if (latest.location.key !== location.key) {
     const source = phase === 'preparing' ? outgoing || settled.current : latest;
-    const item = (location.pathname.match(/collection\/(\d+)/) ||
-      source?.location.pathname.match(/collection\/(\d+)/))?.[1];
+    const item = (location.pathname.match(/^\/item\/(\d+)/) ||
+      source?.location.pathname.match(/^\/item\/(\d+)/))?.[1];
     const root = source && roots.current.get(source.id);
     const destinationRoot = scenes.find((scene) => scene.id === sceneId(location));
     const targetRoot = destinationRoot && roots.current.get(destinationRoot.id);
@@ -227,16 +227,14 @@ export default function ShelvesWorkspace() {
             ?.closest<HTMLElement>('[data-part-category]')?.dataset.partCategory
         : undefined;
     selectedCategory.current =
-      (location.pathname.match(/category\/([^/]+)/) ||
-        source?.location.pathname.match(/category\/([^/]+)/))?.[1] ||
+      (location.pathname.match(/^\/shelf\/([^/]+)/) ||
+        source?.location.pathname.match(/^\/shelf\/([^/]+)/))?.[1] ||
       itemCategory(root || undefined) ||
       itemCategory(targetRoot || undefined);
     const categoryHandoff =
       source &&
-      ((source.location.pathname === '/shelves' &&
-        location.pathname.startsWith('/shelves/category/')) ||
-        (location.pathname === '/shelves' &&
-          source.location.pathname.startsWith('/shelves/category/')));
+      ((source.location.pathname === '/' && location.pathname.startsWith('/shelf/')) ||
+        (location.pathname === '/' && source.location.pathname.startsWith('/shelf/')));
     const capturedCategory =
       categoryHandoff && root && selectedCategory.current && !reduced
         ? captureCategory(root, selectedCategory.current)
@@ -458,7 +456,7 @@ export default function ShelvesWorkspace() {
     sceneComplete.current = key;
     if (!cover) settle(key, serial);
   };
-  const detailId = Number(latest.location.pathname.match(/^\/shelves\/collection\/(\d+)/)?.[1]);
+  const detailId = Number(latest.location.pathname.match(/^\/item\/(\d+)/)?.[1]);
   const titlePreview = (latest.location.state as ShelfNavigation | null)?.preview?.item;
   const itemTitle =
     latest.detailTitle ||
@@ -466,7 +464,7 @@ export default function ShelvesWorkspace() {
     (Number.isSafeInteger(detailId) && detailId > 0
       ? getCachedCollection(detailId)?.title
       : undefined);
-  const pageTitle = latest.location.pathname.startsWith('/shelves/collection/')
+  const pageTitle = latest.location.pathname.startsWith('/item/')
     ? `${itemTitle || 'Collection Detail'} | Hobby Collection`
     : 'Hobby Collection Showcase';
   const departingCoverKey = cover?.ready ? cover.key : cancelledCoverKey;
@@ -481,6 +479,7 @@ export default function ShelvesWorkspace() {
       position="relative"
       overflowX="clip"
       css={{
+        '& h1[tabindex="-1"]:focus': { outline: 'none' },
         '& [data-scene-departing="true"] a:focus': { outline: 'none' },
         // The source owns the art until decode completes; then the bridge owns it
         // until settlement removes the bridge and reveals the destination together.
@@ -547,8 +546,8 @@ export default function ShelvesWorkspace() {
                           ? 'back'
                           : 'forward',
                       category: selectedCategory.current,
-                      itemId: (latest.location.pathname.match(/collection\/(\d+)/) ||
-                        outgoing?.location.pathname.match(/collection\/(\d+)/))?.[1],
+                      itemId: (latest.location.pathname.match(/^\/item\/(\d+)/) ||
+                        outgoing?.location.pathname.match(/^\/item\/(\d+)/))?.[1],
                       departing,
                       participating: !dormant && Boolean(outgoing),
                       shared: sharedTransition,
@@ -556,8 +555,7 @@ export default function ShelvesWorkspace() {
                         outgoing &&
                         browsing(outgoing) &&
                         browsing(latest) &&
-                        (outgoing.location.pathname === '/shelves' ||
-                          latest.location.pathname === '/shelves'),
+                        (outgoing.location.pathname === '/' || latest.location.pathname === '/'),
                       ),
                       sharedItemIds: categoryBridge?.parts
                         .filter((part) => part.src)
@@ -613,12 +611,12 @@ export default function ShelvesWorkspace() {
                     }}
                   >
                     <ShelfSceneBoundary path={scene.location.pathname}>
-                      {scene.location.pathname.startsWith('/shelves/category/') && (
+                      {scene.location.pathname.startsWith('/shelf/') && (
                         <CategoryScene data={scene.categoryData} />
                       )}
                       <Suspense
                         fallback={
-                          scene.location.pathname.startsWith('/shelves/category/') ? null : (
+                          scene.location.pathname.startsWith('/shelf/') ? null : (
                             <ShelfDestinationLoading />
                           )
                         }

@@ -38,7 +38,7 @@ const CollectionShelf = () => {
   const pageTitle = 'Hobby Collection Showcase';
   const pageDescription =
     'Explore my personal collection of model kits, custom builds, and hobby projects.';
-  const pageUrl = 'https://hobby.iotatfan.com/shelves';
+  const pageUrl = 'https://hobby.iotatfan.com/';
 
   return (
     <>
@@ -74,16 +74,10 @@ const CollectionShelf = () => {
           gap={{ base: 7, md: 8 }}
         >
           <ScenePart role="summary">
-            <Text
-              as="h1"
-              tabIndex={-1}
-              color="white"
-              fontSize={{ base: '3xl', md: '4xl' }}
-              fontWeight="bold"
-            >
+            <Text as="h1" tabIndex={-1} color="white" textStyle="homeTitle">
               My Collection
             </Text>
-            <Text color="shelves.muted" fontSize="lg">
+            <Text color="shelves.muted" textStyle="body">
               Gunpla, figures &amp; model kits
             </Text>
             <StatisticsSection variant="dark" />
@@ -136,7 +130,7 @@ const CollectionShelf = () => {
       >
         <ViewToggleButton
           floating={false}
-          to="/"
+          to="/classic"
           label="Switch to Classic View"
           icon={LayoutGrid}
         />

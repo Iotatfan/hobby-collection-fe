@@ -40,7 +40,7 @@ const KitSpecifications: React.FC<IKitSpecifications> = ({
       // px={{ base: 4, lg: 5 }}
       // py={{ base: 3, lg: 4 }}
     >
-      {/* <Text fontSize={{ base: 'sm', lg: 'md' }} color="gray.700" mb={2}>
+      {/* <Text textStyle="metadata" color="gray.700" mb={2}>
         Kit Specifications
       </Text> */}
       <Grid
@@ -49,30 +49,30 @@ const KitSpecifications: React.FC<IKitSpecifications> = ({
         rowGap={1}
         pb={1}
       >
-        <Text fontSize={{ base: 'sm', lg: 'md' }} color="specificationLabel">
+        <Text textStyle="metadata" color="specificationLabel">
           Scale
         </Text>
-        <Text fontSize={{ base: 'sm', lg: 'md' }} color="specificationValue">
+        <Text textStyle="metadata" color="specificationValue">
           {scaleLabel}
         </Text>
-        <Text fontSize={{ base: 'sm', lg: 'md' }} color="specificationLabel">
+        <Text textStyle="metadata" color="specificationLabel">
           Brand
         </Text>
-        <Text fontSize={{ base: 'sm', lg: 'md' }} color="specificationValue">
+        <Text textStyle="metadata" color="specificationValue">
           {manufacturerLabel}
         </Text>
-        <Text fontSize={{ base: 'sm', lg: 'md' }} color="specificationLabel">
+        <Text textStyle="metadata" color="specificationLabel">
           Series
         </Text>
-        <Text fontSize={{ base: 'sm', lg: 'md' }} color="specificationValue">
+        <Text textStyle="metadata" color="specificationValue">
           {seriesLabel}
         </Text>
         {statusDateLabel && (
           <>
-            <Text fontSize={{ base: 'sm', lg: 'md' }} color="specificationLabel">
+            <Text textStyle="metadata" color="specificationLabel">
               {statusDateTitle}
             </Text>
-            <Text fontSize={{ base: 'sm', lg: 'md' }} color="specificationValue">
+            <Text textStyle="metadata" color="specificationValue">
               {statusDateLabel}
             </Text>
           </>

@@ -49,8 +49,7 @@ function FilterDropdown({
           borderWidth="1px"
           borderRadius="md"
           borderColor={selected ? accent : 'whiteAlpha.200'}
-          fontSize="sm"
-          fontWeight="medium"
+          textStyle="controlLabel"
           _hover={{ bg: 'whiteAlpha.100', borderColor: 'whiteAlpha.400' }}
           _expanded={{ bg: 'whiteAlpha.100', borderColor: accent }}
           whiteSpace="normal"
@@ -207,10 +206,10 @@ function CategoryFilters({
             focusVisibleRing="outside"
           >
             <RouterLink
-              to={`/shelves/category/${slug}`}
+              to={`/shelf/${slug}`}
               aria-current={slug === category ? 'page' : undefined}
-              onMouseEnter={() => warmShelfRoute(`/shelves/category/${slug}`)}
-              onFocus={() => warmShelfRoute(`/shelves/category/${slug}`)}
+              onMouseEnter={() => warmShelfRoute(`/shelf/${slug}`)}
+              onFocus={() => warmShelfRoute(`/shelf/${slug}`)}
             >
               {categories[slug].name}
             </RouterLink>
@@ -286,7 +285,7 @@ function CategoryFilters({
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          fontSize="sm"
+          textStyle="metadata"
           color="whiteAlpha.700"
           ml="auto"
           py={2}
@@ -296,7 +295,7 @@ function CategoryFilters({
       </Flex>
       {data?.filtersError && (
         <Flex align="center" gap={2} flexWrap="wrap">
-          <Text fontSize="sm" color="shelves.link">
+          <Text textStyle="metadata" color="shelves.link">
             {data.filtersError}
           </Text>
           <Button

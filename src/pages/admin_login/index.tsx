@@ -51,8 +51,10 @@ const AdminLogin = () => {
             p={{ base: 6, md: 8 }}
           >
             <Stack gap={1}>
-              <Heading size="xl">Admin sign in</Heading>
-              <Text color="fg.muted">Enter the admin password to manage the collection.</Text>
+              <Heading textStyle="pageTitle">Admin sign in</Heading>
+              <Text color="fg.muted" textStyle="body">
+                Enter the admin password to manage the collection.
+              </Text>
             </Stack>
 
             <Field.Root required invalid={Boolean(errorMessage)}>

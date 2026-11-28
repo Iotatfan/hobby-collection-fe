@@ -9,8 +9,8 @@ import { readFilters, shelfFilterQuery } from '@/pages/collection_shelf/helpers/
 
 // Prefetch uses the same service requests and response cache as mounted screens.
 export function warmShelfRoute(path: string) {
-  const categorySlug = path.match(/^\/shelves\/category\/([^/]+)$/)?.[1];
-  const id = path.match(/^\/shelves\/collection\/(\d+)/)?.[1];
+  const categorySlug = path.match(/^\/shelf\/([^/]+)$/)?.[1];
+  const id = path.match(/^\/item\/(\d+)/)?.[1];
   if (isCategory(categorySlug)) {
     void loadShelfCategory().catch(() => undefined);
     const query = {
@@ -23,7 +23,7 @@ export function warmShelfRoute(path: string) {
   } else if (id) {
     void loadShelfDetail().catch(() => undefined);
     // Warm route code only; detail data is requested on navigation.
-  } else if (path === '/shelves') {
+  } else if (path === '/') {
     void loadShelfOverview().catch(() => undefined);
     void collectionServices.getCollectionShelves().catch(() => undefined);
   }

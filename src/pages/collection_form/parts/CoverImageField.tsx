@@ -34,7 +34,7 @@ const CoverImageField = ({
           onCoverFileChange(file);
         }}
       />
-      <Text fontSize="sm" color="fg.muted">
+      <Text textStyle="metadata" color="fg.muted">
         {coverFile
           ? `Selected: ${coverFile.name}`
           : existingCoverUrl

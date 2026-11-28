@@ -85,7 +85,9 @@ const CollectionForm = () => {
     <Flex w="full" justify="center" px={4} py={8}>
       <VStack w="full" minW={0} maxW="64rem" align="stretch" gap={5}>
         <Stack gap={1}>
-          <Heading size="xl">{isEditMode ? 'Edit Collection' : 'Create Collection'}</Heading>
+          <Heading textStyle="pageTitle">
+            {isEditMode ? 'Edit Collection' : 'Create Collection'}
+          </Heading>
           <Text color="fg.muted">
             {isEditMode
               ? 'Update existing collection details.'

@@ -13,7 +13,7 @@ export function LoadingBackLink({ compact = false }: { compact?: boolean }) {
   const location = useShelfLocation();
   const navigate = useNavigate();
   const origin = (location.state as ShelfNavigation | null)?.origin;
-  const destination = validOrigin(origin) ? origin.path : '/shelves';
+  const destination = validOrigin(origin) ? origin.path : '/';
   return (
     <Link
       focusRing="none"
@@ -24,7 +24,7 @@ export function LoadingBackLink({ compact = false }: { compact?: boolean }) {
       alignSelf="flex-start"
       px={compact ? 2 : 0}
       py={compact ? 1 : 0}
-      fontSize="md"
+      textStyle="controlLabel"
       minH="44px"
       _hover={compact ? { bg: 'whiteAlpha.100', textDecoration: 'none' } : undefined}
     >

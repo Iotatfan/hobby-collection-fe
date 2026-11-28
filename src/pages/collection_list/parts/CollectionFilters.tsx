@@ -104,8 +104,7 @@ const CollectionFilters = ({
                   flexShrink={0}
                   px="3"
                   h="8"
-                  fontSize="sm"
-                  fontWeight="medium"
+                  textStyle="controlLabel"
                 >
                   All
                 </Tabs.Trigger>
@@ -116,8 +115,7 @@ const CollectionFilters = ({
                     flexShrink={0}
                     px="3"
                     h="8"
-                    fontSize="sm"
-                    fontWeight="medium"
+                    textStyle="controlLabel"
                   >
                     {type.name}
                   </Tabs.Trigger>
@@ -138,7 +136,7 @@ const CollectionFilters = ({
               gap={2}
               w="full"
             >
-              <Text as="span" fontSize="sm" fontWeight="medium" whiteSpace="nowrap" flexShrink={0}>
+              <Text as="span" textStyle="controlLabel" whiteSpace="nowrap" flexShrink={0}>
                 Sort By
               </Text>
               <Box w="full" flex="1" minW={{ base: '0', md: SORT_FILTER_MIN_WIDTH }}>
@@ -167,8 +165,7 @@ const CollectionFilters = ({
               >
                 <Text
                   as="span"
-                  fontSize="sm"
-                  fontWeight="medium"
+                  textStyle="controlLabel"
                   whiteSpace="nowrap"
                   flexShrink={0}
                   minW="48px"
@@ -239,8 +236,7 @@ const CollectionFilters = ({
               >
                 <Text
                   as="span"
-                  fontSize="sm"
-                  fontWeight="medium"
+                  textStyle="controlLabel"
                   whiteSpace="nowrap"
                   flexShrink={0}
                   minW="84px"
@@ -315,8 +311,7 @@ const CollectionFilters = ({
             >
               <Text
                 as="span"
-                fontSize="sm"
-                fontWeight="medium"
+                textStyle="controlLabel"
                 whiteSpace="nowrap"
                 flexShrink={0}
                 minW="84px"
@@ -359,7 +354,7 @@ const CollectionFilters = ({
                         overflowY="auto"
                       >
                         {releaseTypeOptions.length === 0 && (
-                          <Text fontSize="sm" color="gray.500" px={2} py={1}>
+                          <Text textStyle="metadata" color="gray.500" px={2} py={1}>
                             No release types available.
                           </Text>
                         )}

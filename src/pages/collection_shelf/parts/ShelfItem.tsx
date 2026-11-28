@@ -38,7 +38,7 @@ const ShelfItem = ({ item, index = 0, clickable = true, contained = false }: She
   const location = useLocation();
   const navigate = useNavigate();
   const reducedMotion = useReducedMotion();
-  const destination = `/shelves/collection/${item.id}/${slugify(item.title)}`;
+  const destination = `/item/${item.id}/${slugify(item.title)}`;
   const dimensions = getShelfImageDimensions(item.cover);
   // Scene phase and bridge bookkeeping updates should not rebuild unchanged artwork.
   const card = useMemo(() => {
@@ -145,7 +145,7 @@ const ShelfItem = ({ item, index = 0, clickable = true, contained = false }: She
                 )
                   return;
                 event.preventDefault();
-                const categoryName = location.pathname.includes('/category/')
+                const categoryName = location.pathname.startsWith('/shelf/')
                   ? event.currentTarget.closest('[data-shelf-scene]')?.querySelector('h1')
                       ?.textContent || 'category'
                   : 'shelves';
@@ -170,18 +170,11 @@ const ShelfItem = ({ item, index = 0, clickable = true, contained = false }: She
         pt={{ base: '30px', md: '34px' }}
         color="shelves.text"
       >
-        <Text
-          fontSize="md"
-          fontWeight="semibold"
-          lineHeight="short"
-          lineClamp={2}
-          overflowWrap="anywhere"
-          title={item.title}
-        >
+        <Text textStyle="itemTitle" lineClamp={2} overflowWrap="anywhere" title={item.title}>
           {item.title}
         </Text>
         {typeCategory(item.type?.name) === 'gunpla' && (
-          <Text fontSize="sm" color="shelves.muted" mt={1} lineClamp={1}>
+          <Text textStyle="metadata" color="shelves.muted" mt={1} lineClamp={1}>
             {[
               item.type?.grade?.short_name?.toLowerCase() !== 'no grade'
                 ? item.type?.grade?.short_name

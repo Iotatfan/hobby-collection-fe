@@ -48,7 +48,7 @@ const MetadataTagGroup = ({
           );
         })}
         {options.length === 0 && (
-          <Text color="fg.muted" fontSize="sm">
+          <Text color="fg.muted" textStyle="metadata">
             {emptyText}
           </Text>
         )}

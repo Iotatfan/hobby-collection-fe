@@ -4,7 +4,7 @@ test('motion preparation measures resting positions while interrupted translatio
   page,
 }) => {
   await mock(page);
-  await page.goto('/shelves');
+  await page.goto('/');
   await settledWorkspace(page);
   const bounds = await page.evaluate(async () => {
     const modulePath = '/src/layouts/shelves/sceneMotionBatch.ts';
@@ -147,9 +147,9 @@ test('category pagination retains later rows, focus and position on detail retur
   page,
 }) => {
   const offsets = await mock(page);
-  await page.goto('/shelves');
+  await page.goto('/');
   await page.getByRole('link', { name: /View all \d+ Gunpla items/ }).click();
-  await expect(page).toHaveURL(/\/shelves\/category\/gunpla$/);
+  await expect(page).toHaveURL(/\/shelf\/gunpla$/);
   await loadAll(page);
   await expect(page.getByText('All 30 items shown.')).toBeVisible();
   await settledWorkspace(page);
@@ -161,7 +161,7 @@ test('category pagination retains later rows, focus and position on detail retur
     (el) => el.parentElement!.getBoundingClientRect().bottom - (el as HTMLElement).offsetHeight,
   );
   await target.click();
-  await expect(page).toHaveURL(/\/shelves\/collection\/25\/kit-25$/);
+  await expect(page).toHaveURL(/\/item\/25\/kit-25$/);
   await expect(page.getByRole('heading', { name: 'Kit 25' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Show photo 1' })).toHaveAttribute(
     'aria-pressed',
@@ -183,7 +183,7 @@ test('category pagination retains later rows, focus and position on detail retur
 
 test('failed page retries at the same offset and preserves existing boxes', async ({ page }) => {
   const offsets = await mock(page, 'retry');
-  await page.goto('/shelves/category/gunpla');
+  await page.goto('/shelf/gunpla');
   await page.getByRole('button', { name: 'Load more' }).click();
   await expect(page.getByRole('link', { name: 'Kit 1', exact: true })).toBeAttached();
   await page.getByRole('button', { name: 'Retry' }).click();
@@ -193,16 +193,16 @@ test('failed page retries at the same offset and preserves existing boxes', asyn
 
 test('empty category and invalid category retain safe navigation', async ({ page }) => {
   await mock(page, 'empty');
-  await page.goto('/shelves/category/gunpla');
+  await page.goto('/shelf/gunpla');
   await expect(page.getByText('No items in this category.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Back to shelves' })).toBeVisible();
-  await page.goto('/shelves/category/unknown');
+  await page.goto('/shelf/unknown');
   await expect(page.getByRole('heading', { name: 'Category unavailable' })).toBeVisible();
 });
 
 test('non-advancing API stops automatic requests without duplicating boxes', async ({ page }) => {
   const offsets = await mock(page, 'duplicate');
-  await page.goto('/shelves/category/gunpla');
+  await page.goto('/shelf/gunpla');
   await page.getByRole('button', { name: 'Load more' }).click();
   await expect(page.getByText(/More items could not be loaded/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Kit 1', exact: true })).toHaveCount(1);
@@ -213,10 +213,10 @@ test('mobile direct detail, reduced motion and classic detail isolation', async 
   await mock(page);
   await page.setViewportSize({ width: 320, height: 740 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/shelves/collection/1/kit-1');
+  await page.goto('/item/1/kit-1');
   await expect(page.getByRole('heading', { name: 'Kit 1' })).toBeVisible();
   await page.getByRole('link', { name: 'Back to shelves' }).click();
-  await expect(page).toHaveURL(/\/shelves$/);
+  await expect(page).toHaveURL(/\/$/);
   await page.getByRole('link', { name: /View all \d+ Gunpla items/ }).click();
   await expect(page.getByRole('heading', { name: 'Gunpla', exact: true, level: 1 })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -228,7 +228,7 @@ test('observer appends ordered pages and ends without duplicate successful reque
   page,
 }) => {
   const offsets = await mock(page, 'normal', true);
-  await page.goto('/shelves/category/gunpla');
+  await page.goto('/shelf/gunpla');
   await expect(page.getByRole('link', { name: 'Kit 12', exact: true })).toBeAttached();
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect(page.getByRole('link', { name: 'Kit 24', exact: true })).toBeAttached();
@@ -241,14 +241,14 @@ test('overview returns to its trigger and browser forward keeps shelf context', 
   page,
 }) => {
   await mock(page);
-  await page.goto('/shelves');
+  await page.goto('/');
   const trigger = page.getByRole('link', { name: /View all \d+ Gunpla items/ });
   await trigger.click();
   await expect(page.getByRole('heading', { name: 'Gunpla', exact: true, level: 1 })).toBeVisible();
   await page.getByRole('link', { name: 'Back to shelves' }).click();
   await expect(trigger).toBeFocused();
   await page.goForward();
-  await expect(page).toHaveURL(/\/shelves\/category\/gunpla$/);
+  await expect(page).toHaveURL(/\/shelf\/gunpla$/);
   await page.getByRole('link', { name: 'Kit 1', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Kit 1' })).toBeVisible();
   await page.goBack();
@@ -261,7 +261,7 @@ test('expired context uses a safe category fallback without restoring old pages'
   page,
 }) => {
   await mock(page);
-  await page.goto('/shelves/category/gunpla');
+  await page.goto('/shelf/gunpla');
   await loadAll(page);
   await page.getByRole('link', { name: 'Kit 25', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Kit 25' })).toBeVisible();
@@ -274,7 +274,7 @@ test('expired context uses a safe category fallback without restoring old pages'
     }
   });
   await page.getByRole('link', { name: 'Back to Gunpla' }).click();
-  await expect(page).toHaveURL(/\/shelves\/category\/gunpla$/);
+  await expect(page).toHaveURL(/\/shelf\/gunpla$/);
   await expect(page.getByRole('link', { name: 'Kit 12', exact: true })).toBeAttached();
   await expect(page.getByRole('link', { name: 'Kit 25', exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => scrollY)).toBe(0);
@@ -298,7 +298,7 @@ test('a rejected successful response is evicted so retry can recover', async ({ 
           ),
     });
   });
-  await page.goto('/shelves/category/gunpla');
+  await page.goto('/shelf/gunpla');
   await page.getByRole('button', { name: 'Load more' }).click();
   await expect(page.getByText('Invalid shelf response.')).toBeVisible();
   invalid = false;
@@ -322,7 +322,7 @@ test('late category responses do not leak into the next category', async ({ page
     }
   });
   try {
-    await page.goto('/shelves');
+    await page.goto('/');
     await page.getByRole('link', { name: /View all \d+ Gunpla items/ }).click();
     await expect.poll(() => waiting.length).toBeGreaterThan(0);
     await page.goBack();
@@ -341,7 +341,7 @@ test('late category responses do not leak into the next category', async ({ page
 test('overview item return restores the original box and horizontal position', async ({ page }) => {
   await mock(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/shelves');
+  await page.goto('/');
   const box = page.getByRole('link', { name: 'Kit 5', exact: true });
   await box.scrollIntoViewIfNeeded();
   const left = await box.evaluate((el) => el.getBoundingClientRect().left);
@@ -371,7 +371,7 @@ test('opens the destination skeleton with preview assets before category code lo
       await route.continue();
     },
   );
-  await page.goto('/shelves');
+  await page.goto('/');
   const workspace = page.locator('[data-shelves-workspace]');
   await expect(workspace).toHaveAttribute('data-transition-phase', 'settled');
   await workspace.evaluate((el) => {
@@ -429,7 +429,7 @@ test('slow category data shows preview assets and skeletons then keeps previews 
     await gate;
     await route.fulfill({ status: 500, json: {} });
   });
-  await page.goto('/shelves');
+  await page.goto('/');
   try {
     await page.getByRole('link', { name: /View all \d+ Gunpla items/ }).click();
     await expect(
@@ -477,7 +477,7 @@ test('pending detail image shows its background and reduced motion settles witho
     if (route.request().url().includes('w_1280')) await gate;
     await route.fulfill({ path: 'public/favicon.png' });
   });
-  await page.goto('/shelves');
+  await page.goto('/');
   try {
     await page.getByRole('link', { name: 'Kit 1', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Kit 1' })).toBeVisible();
@@ -504,11 +504,13 @@ test('failed category code stays inside the workspace with safe return navigatio
     /(?:\/src\/pages\/collection_shelf\/category\.tsx|\/assets\/category-[^/]+\.js)(?:\?.*)?$/,
     (route) => route.abort(),
   );
-  await page.goto('/shelves');
+  await page.goto('/');
   const workspace = page.locator('[data-shelves-workspace]');
   await expect(workspace).toHaveAttribute('data-transition-phase', 'settled');
   await page.getByRole('link', { name: /View all \d+ Gunpla items/ }).click();
-  await expect(page.getByRole('heading', { name: 'This view could not be opened.' })).toBeVisible();
+  const unavailable = page.getByRole('heading', { name: 'This view could not be opened.' });
+  await expect(unavailable).toBeFocused();
+  await expect(unavailable).toHaveCSS('outline-style', 'none');
   await expect(workspace).toHaveAttribute('data-transition-phase', 'settled');
   await page.getByRole('link', { name: 'Back to shelves' }).click();
   await expect(page.getByRole('link', { name: /View all \d+ Gunpla items/ })).toBeFocused();
@@ -525,7 +527,7 @@ test('slow direct entry cannot cancel into external history', async ({ page }) =
     await route.fallback();
   });
   try {
-    await page.goto('/shelves/category/gunpla');
+    await page.goto('/shelf/gunpla');
     await expect(page.locator('[data-scene-active="true"] [data-shelf-skeleton]')).not.toHaveCount(
       0,
     );
@@ -542,7 +544,7 @@ test('slow direct entry cannot cancel into external history', async ({ page }) =
 test('captures desktop expansion and mobile detail for visual verification', async ({ page }) => {
   await mock(page);
   await mockBoxArtOnly(page);
-  await page.goto('/shelves');
+  await page.goto('/');
   await page.getByRole('link', { name: /View all \d+ Gunpla items/ }).click();
   await expect(page.locator('[data-shelves-workspace]')).toHaveAttribute(
     'data-transition-phase',
@@ -577,7 +579,7 @@ test('slow browser Back offers no backward cancel that could leave the applicati
   page,
 }) => {
   await mock(page);
-  await page.goto('/shelves');
+  await page.goto('/');
   await page.getByRole('link', { name: 'Kit 1', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Kit 1' })).toBeVisible();
   await expect(page.locator('[data-shelves-workspace]')).toHaveAttribute(
@@ -604,7 +606,7 @@ test('slow browser Back offers no backward cancel that could leave the applicati
     await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
     release();
     await expect(page.getByRole('heading', { name: 'My Collection' })).toBeVisible();
-    await expect(page).toHaveURL(/\/shelves$/);
+    await expect(page).toHaveURL(/\/$/);
   } finally {
     release();
   }
@@ -623,7 +625,7 @@ test('detail opens its source cover and metadata skeleton before data, then hydr
     await gate;
     await route.fallback();
   });
-  await page.goto('/shelves');
+  await page.goto('/');
   try {
     await page.getByRole('link', { name: 'Kit 1', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Kit 1', exact: true })).toBeVisible();
@@ -644,6 +646,7 @@ test('detail opens its source cover and metadata skeleton before data, then hydr
     });
     const heading = page.getByRole('heading', { name: 'Kit 1', exact: true });
     await heading.focus();
+    await expect(heading).toHaveCSS('outline-style', 'none');
     const scroll = await page.evaluate(() => scrollY);
     release();
     await expect(page.getByText('Collection notes')).toBeVisible();
@@ -664,7 +667,8 @@ test('detail opens its source cover and metadata skeleton before data, then hydr
       ),
     ).not.toContain('animating');
     expect(await page.evaluate(() => scrollY)).toBe(scroll);
-    await expect(page.getByRole('heading', { name: 'Kit 1', exact: true })).toBeFocused();
+    await expect(heading).toBeFocused();
+    await expect(heading).toHaveCSS('outline-style', 'none');
   } finally {
     release();
   }
@@ -683,7 +687,7 @@ test('wide and portrait shelf artwork keeps natural proportions without a padded
       body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#945145"/></svg>`,
     });
   });
-  await page.goto('/shelves');
+  await page.goto('/');
   for (const id of [1, 2]) {
     const box = page.getByRole('link', { name: `Kit ${id}`, exact: true });
     const image = box.locator('img');
@@ -728,7 +732,7 @@ test('Back focus survives detail data hydration without moving scroll', async ({
     await gate;
     await route.fallback();
   });
-  await page.goto('/shelves');
+  await page.goto('/');
   try {
     await page.getByRole('link', { name: 'Kit 1', exact: true }).click();
     const back = page.getByRole('link', { name: 'Back to shelves' });
@@ -763,7 +767,7 @@ test('fresh statistics are reused across shelves, detail, classic and reload', a
     requests++;
     await route.fulfill({ json: { data: statisticsData } });
   });
-  await page.goto('/shelves');
+  await page.goto('/');
   await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: /View all \d+ Gunpla items/ }).click();
   await page.getByRole('link', { name: 'Kit 1', exact: true }).click();
@@ -772,7 +776,7 @@ test('fresh statistics are reused across shelves, detail, classic and reload', a
   await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
-  await page.goto('/');
+  await page.goto('/classic');
   await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
   expect(requests).toBe(1);
 });
@@ -784,7 +788,7 @@ test('statistics refresh once when the five-minute cache expires', async ({ page
     requests++;
     await route.fulfill({ json: { data: statisticsData } });
   });
-  await page.goto('/shelves');
+  await page.goto('/');
   await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
   await page.evaluate(() => {
     const key = 'v2:collection_statistics';
@@ -806,7 +810,7 @@ test('failed statistics responses are not cached', async ({ page }) => {
       requests === 1 ? { status: 500, json: {} } : { json: { data: statisticsData } },
     );
   });
-  await page.goto('/shelves');
+  await page.goto('/');
   await expect.poll(() => requests).toBe(1);
   expect(await page.evaluate(() => localStorage.getItem('v2:collection_statistics'))).toBeNull();
   await page.reload();
@@ -836,7 +840,7 @@ test('unavailable storage still shares statistics across loading and mounted sum
     await route.fulfill({ json: { data: statisticsData } });
   });
   try {
-    await page.goto('/shelves');
+    await page.goto('/');
     await expect(page.getByRole('link', { name: /View all \d+ Gunpla items/ })).toBeVisible();
     await expect.poll(() => requests).toBe(1);
     release();
@@ -854,7 +858,7 @@ test('item hover and keyboard focus do not fetch detail data', async ({ page }) 
     ids.push(Number(new URL(route.request().url()).pathname.split('/').pop()));
     await route.fallback();
   });
-  await page.goto('/shelves');
+  await page.goto('/');
   for (const id of [1, 2, 3]) {
     const link = page.getByRole('link', { name: `Kit ${id}`, exact: true });
     await link.hover();
@@ -910,14 +914,14 @@ test('successful collection mutation invalidates statistics before the next visi
     requests++;
     await route.fulfill({ json: { data: statisticsData } });
   });
-  await page.goto('/shelves');
+  await page.goto('/');
   await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
   await page.goto('/collection/1/edit');
   await page.getByPlaceholder('Collection title').fill('Updated Kit');
   await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/collections$/);
   expect(await page.evaluate(() => localStorage.getItem('v2:collection_statistics'))).toBeNull();
-  await page.goto('/shelves');
+  await page.goto('/');
   await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
   expect(requests).toBe(2);
 });
@@ -934,7 +938,7 @@ test('wide and portrait covers keep their proportions throughout navigation moti
       body: `<svg xmlns="http://www.w3.org/2000/svg" width="${portrait ? 100 : 300}" height="${portrait ? 300 : 100}"><rect width="100%" height="100%" fill="#945145"/></svg>`,
     });
   });
-  await page.goto('/shelves');
+  await page.goto('/');
   for (const id of [1, 2]) {
     const link = page.getByRole('link', { name: `Kit ${id}`, exact: true });
     await link.locator('img').evaluate((node) => (node as HTMLImageElement).decode());
@@ -985,7 +989,7 @@ test('statistics started before a mutation cannot overwrite the refreshed cache'
     });
   });
   try {
-    await page.goto('/shelves');
+    await page.goto('/');
     await expect.poll(() => requests).toBe(1);
     await page.evaluate(() => {
       history.pushState(
@@ -1030,7 +1034,7 @@ test('statistics started before a mutation cannot overwrite the refreshed cache'
 test('interrupted cover Back and Forward settles only the latest scene', async ({ page }) => {
   await mock(page);
   await mockBoxArtOnly(page);
-  await page.goto('/shelves');
+  await page.goto('/');
   const item = page.getByRole('link', { name: 'Kit 1', exact: true });
   await item.locator('img').evaluate((node) => (node as HTMLImageElement).decode());
   await recordCoverOwnership(page);
@@ -1038,9 +1042,9 @@ test('interrupted cover Back and Forward settles only the latest scene', async (
   await expect(page.locator('[data-shelf-morph-overlay]')).toBeAttached();
   for (let index = 0; index < 2; index++) {
     await page.goBack();
-    await expect(page).toHaveURL(/\/shelves$/);
+    await expect(page).toHaveURL(/\/$/);
     await page.goForward();
-    await expect(page).toHaveURL(/\/shelves\/collection\/1\/kit-1$/);
+    await expect(page).toHaveURL(/\/item\/1\/kit-1$/);
   }
   await expect(page.locator('[data-shelves-workspace]')).toHaveAttribute(
     'data-transition-phase',
@@ -1065,7 +1069,7 @@ for (const origin of ['overview', 'category'] as const) {
         });
       });
       const id = origin === 'category' ? 25 : 1;
-      await page.goto(origin === 'category' ? '/shelves/category/gunpla' : '/shelves');
+      await page.goto(origin === 'category' ? '/shelf/gunpla' : '/');
       if (origin === 'category') await loadAll(page);
       const item = page.getByRole('link', { name: `Kit ${id}`, exact: true });
       await item.scrollIntoViewIfNeeded();
@@ -1137,7 +1141,7 @@ test('shelves detail follows v1 gallery layout and removes duplicate visible lab
     }),
   );
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/shelves/collection/1/kit-1');
+  await page.goto('/item/1/kit-1');
   await expect(page.getByRole('button', { name: 'Show photo 1' })).toBeVisible();
   await expect(page.getByText('2 / 2', { exact: true })).toBeVisible();
   await expect(page.getByText('Grade', { exact: true })).toHaveCount(0);
@@ -1171,7 +1175,7 @@ test('shelves detail follows v1 gallery layout and removes duplicate visible lab
 test('photo exit with reduced motion returns without overlay or stale scene', async ({ page }) => {
   await mock(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/shelves');
+  await page.goto('/');
   await page.getByRole('link', { name: 'Kit 1', exact: true }).click();
   await page.getByRole('button', { name: 'Show photo 1' }).click();
   await page.getByRole('link', { name: 'Back to shelves' }).click();
@@ -1186,7 +1190,7 @@ test('photo exit with reduced motion returns without overlay or stale scene', as
 test('an unavailable selected photo uses a safe exit fallback', async ({ page }) => {
   await mock(page);
   await page.route('https://example.com/build.png', (route) => route.abort());
-  await page.goto('/shelves');
+  await page.goto('/');
   await page.getByRole('link', { name: 'Kit 1', exact: true }).click();
   await page.getByRole('button', { name: 'Show photo 1' }).click();
   await expect(page.getByText('Image unavailable', { exact: true })).toBeVisible();
@@ -1215,7 +1219,7 @@ test('long thumbnail strips keep the selected photo visible and support dragging
       },
     }),
   );
-  await page.goto('/shelves/collection/1/kit-1');
+  await page.goto('/item/1/kit-1');
   for (let index = 0; index < 14; index++)
     await page.getByRole('button', { name: 'Next image', exact: true }).click();
   await expect(page.getByText('16 / 16', { exact: true })).toBeVisible();
@@ -1243,7 +1247,7 @@ test('Back and Forward interruption during a photo blend cleans up both image la
   page,
 }) => {
   await mock(page);
-  await page.goto('/shelves');
+  await page.goto('/');
   await page.getByRole('link', { name: 'Kit 1', exact: true }).click();
   await page.getByRole('button', { name: 'Show photo 1' }).click();
   await page
@@ -1252,7 +1256,7 @@ test('Back and Forward interruption during a photo blend cleans up both image la
   await page.goBack();
   await expect(page.locator('[data-shelf-morph-blend]')).toBeAttached();
   await page.goForward();
-  await expect(page).toHaveURL(/\/shelves\/collection\/1\/kit-1$/);
+  await expect(page).toHaveURL(/\/item\/1\/kit-1$/);
   await expect(page.locator('[data-shelves-workspace]')).toHaveAttribute(
     'data-transition-phase',
     'settled',
@@ -1269,10 +1273,10 @@ test('Back and Forward interruption during a photo blend cleans up both image la
 
 test('retains overview and category instances and loaded rows through detail', async ({ page }) => {
   await mock(page);
-  await page.goto('/shelves');
+  await page.goto('/');
   const workspace = page.locator('[data-shelves-workspace]');
   await expect(workspace).toHaveAttribute('data-transition-phase', 'settled');
-  await page.locator('[data-shelf-scene="/shelves"]').evaluate((node) => {
+  await page.locator('[data-shelf-scene="/"]').evaluate((node) => {
     (window as unknown as { savedOverview: Element }).savedOverview = node;
   });
   await page.getByRole('link', { name: /View all \d+ Gunpla items/ }).click();
@@ -1287,11 +1291,8 @@ test('retains overview and category instances and loaded rows through detail', a
   await expect(page.getByText('Collection notes')).toBeVisible();
   await expect(workspace).toHaveAttribute('data-transition-phase', 'settled');
   await expect(page.locator('[data-shelf-scene]')).toHaveCount(3);
-  await expect(page.locator('[data-shelf-scene="/shelves/category/gunpla"]')).toHaveAttribute(
-    'inert',
-    '',
-  );
-  await expect(page.locator('[data-shelf-scene="/shelves/category/gunpla"]')).toBeHidden();
+  await expect(page.locator('[data-shelf-scene="/shelf/gunpla"]')).toHaveAttribute('inert', '');
+  await expect(page.locator('[data-shelf-scene="/shelf/gunpla"]')).toBeHidden();
   await page.getByRole('link', { name: 'Back to Gunpla' }).click();
   await expect(item).toBeFocused();
   expect(
@@ -1302,7 +1303,7 @@ test('retains overview and category instances and loaded rows through detail', a
   await expect(workspace).toHaveAttribute('data-transition-phase', 'settled');
   expect(
     await page
-      .locator('[data-shelf-scene="/shelves"]')
+      .locator('[data-shelf-scene="/"]')
       .evaluate((node) => node === (window as unknown as { savedOverview: Element }).savedOverview),
   ).toBe(true);
   await expect(page.locator('[data-shelf-scene]')).toHaveCount(2);
@@ -1319,7 +1320,7 @@ test('evicts an older category after departure while keeping a bounded workspace
     if (category === 'figure') data.data.figure_shelf.count = 1;
     await route.fulfill({ json: data });
   });
-  await page.goto('/shelves');
+  await page.goto('/');
   await page.getByRole('link', { name: /View all \d+ Gunpla items/ }).click();
   await page.getByRole('link', { name: 'Back to shelves' }).click();
   await page.getByRole('link', { name: /View all \d+ Figures items/ }).click();
@@ -1327,7 +1328,7 @@ test('evicts an older category after departure while keeping a bounded workspace
     'data-transition-phase',
     'settled',
   );
-  await expect(page.locator('[data-shelf-scene="/shelves/category/gunpla"]')).toHaveCount(0);
+  await expect(page.locator('[data-shelf-scene="/shelf/gunpla"]')).toHaveCount(0);
   await expect(page.locator('[data-shelf-scene]')).toHaveCount(2);
   await page.getByRole('link', { name: 'Kit 101', exact: true }).click();
   await expect(page.locator('[data-shelves-workspace]')).toHaveAttribute(
@@ -1353,7 +1354,7 @@ test('lazy page modules are requested only when entering or warming their route'
     )
       modules.push(path);
   });
-  await page.goto('/');
+  await page.goto('/classic');
   await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
   expect(modules).toEqual([]);
   await page.getByRole('button', { name: 'Switch to Shelves View' }).click();
@@ -1366,7 +1367,7 @@ test('lazy page modules are requested only when entering or warming their route'
 test('content groups depart and return around the selected box', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await mock(page);
-  await page.goto('/shelves');
+  await page.goto('/');
   await expect(page.locator('[data-shelves-workspace]')).toHaveAttribute(
     'data-transition-phase',
     'settled',
@@ -1381,7 +1382,7 @@ test('content groups depart and return around the selected box', async ({ page }
       },
     });
     const tick = () => {
-      const root = document.querySelector('[data-shelf-scene="/shelves"]')!;
+      const root = document.querySelector('[data-shelf-scene="/"]')!;
       const node = root.querySelector('[data-scene-part="summary"]')!;
       const header = root.querySelector(
         '[data-part-category="gunpla"] [data-scene-part="information"]',
@@ -1396,7 +1397,7 @@ test('content groups depart and return around the selected box', async ({ page }
     requestAnimationFrame(tick);
   });
   await page.getByRole('link', { name: 'Kit 1', exact: true }).click();
-  const outgoing = page.locator('[data-shelf-scene="/shelves"]');
+  const outgoing = page.locator('[data-shelf-scene="/"]');
   await settledWorkspace(page);
   const frames = await page.evaluate(() => {
     const capture = Reflect.get(window, '__contentFrames');
@@ -1426,7 +1427,7 @@ test('retained category rechecks stale pages once without replaying deep paginat
   page,
 }) => {
   const offsets = await mock(page);
-  await page.goto('/shelves/category/gunpla');
+  await page.goto('/shelf/gunpla');
   await loadAll(page);
   await page.getByRole('link', { name: 'Kit 25', exact: true }).click();
   await expect(page.getByText('Collection notes')).toBeVisible();
@@ -1485,7 +1486,7 @@ test('dormant category disconnects observers and ignores later observer notifica
     requests++;
     await route.fallback();
   });
-  await page.goto('/shelves/category/gunpla');
+  await page.goto('/shelf/gunpla');
   await expect(page.getByRole('link', { name: 'Kit 12', exact: true })).toBeAttached();
   await expect
     .poll(() =>
@@ -1516,7 +1517,7 @@ test('a retained overview clears its old error when warmup supplies fresh data',
   await page.route('**/collection/shelves', (route) =>
     fail ? route.fulfill({ status: 500, json: {} }) : route.fallback(),
   );
-  await page.goto('/shelves/category/gunpla');
+  await page.goto('/shelf/gunpla');
   await page.getByRole('link', { name: 'Back to shelves' }).click();
   await expect(page.getByText('Failed to load collection shelves.')).toBeVisible();
   await page.goBack();
@@ -1534,7 +1535,7 @@ test('a retained overview clears its old error when warmup supplies fresh data',
 test('browser departures remember a newly scrolled overview viewport', async ({ page }) => {
   await mock(page);
   await page.setViewportSize({ width: 390, height: 500 });
-  await page.goto('/shelves');
+  await page.goto('/');
   await page.getByRole('link', { name: /View all \d+ Gunpla items/ }).click();
   await page.getByRole('link', { name: 'Back to shelves' }).click();
   await expect(page.locator('[data-shelves-workspace]')).toHaveAttribute(
@@ -1561,7 +1562,7 @@ test('the floating view switch stays near its viewport corner during departure a
 }) => {
   await mock(page);
   await page.setViewportSize({ width: 390, height: 500 });
-  await page.goto('/shelves');
+  await page.goto('/');
   const toggle = page.getByRole('button', { name: 'Switch to Classic View' });
   await expect(page.locator('[data-shelves-workspace]')).toHaveAttribute(
     'data-transition-phase',
@@ -1569,9 +1570,7 @@ test('the floating view switch stays near its viewport corner during departure a
   );
   const original = await toggle.boundingBox();
   await page.getByRole('link', { name: /View all \d+ Gunpla items/ }).click();
-  const departing = await page
-    .locator('[data-shelf-scene="/shelves"] #view-toggle-btn')
-    .boundingBox();
+  const departing = await page.locator('[data-shelf-scene="/"] #view-toggle-btn').boundingBox();
   if (departing) {
     expect(Math.abs(departing.x - original!.x)).toBeLessThan(25);
     expect(Math.abs(departing.y - original!.y)).toBeLessThan(25);
@@ -1590,9 +1589,9 @@ for (const width of [1280, 390]) {
   test(`category uses its standard display name and count once at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await mock(page, 'normal', false, 'Backend shelf name');
-    await page.goto('/shelves/category/gunpla');
+    await page.goto('/shelf/gunpla');
     await loadAll(page);
-    const category = page.locator('[data-shelf-scene="/shelves/category/gunpla"]');
+    const category = page.locator('[data-shelf-scene="/shelf/gunpla"]');
     await expect(category.getByRole('heading', { level: 2 })).toHaveCount(0);
     await expect(category.getByText('30 items', { exact: true })).toHaveCount(1);
     await expect(category.getByRole('heading', { level: 1 })).toHaveText('Gunpla');
@@ -1613,7 +1612,7 @@ async function motionSample(page: Page, selectors: string[], navigate: () => Pro
       },
     });
     const sample = () => {
-      const root = document.querySelector('[data-shelf-scene="/shelves"]')!;
+      const root = document.querySelector('[data-shelf-scene="/"]')!;
       selectors.forEach((selector, index) => {
         const node = root.querySelector(selector)!;
         const matrix = new DOMMatrixReadOnly(getComputedStyle(node).transform);
@@ -1725,7 +1724,7 @@ for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await mock(page);
       await mockBoxArtOnly(page);
-      await page.goto('/shelves/category/gunpla');
+      await page.goto('/shelf/gunpla');
       await settledWorkspace(page);
       const link = page.getByRole('link', { name: 'Kit 1', exact: true });
       await link.locator('img').evaluate((node) => (node as HTMLImageElement).decode());
@@ -1758,7 +1757,7 @@ for (const failure of ['reject', 'timeout'] as const) {
   }) => {
     await mock(page);
     await mockBoxArtOnly(page);
-    await page.goto('/shelves');
+    await page.goto('/');
     await settledWorkspace(page);
     const link = page.getByRole('link', { name: 'Kit 1', exact: true });
     await link.locator('img').evaluate((node) => (node as HTMLImageElement).decode());
@@ -1790,12 +1789,12 @@ for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 700 });
       await mockThreeShelves(page, true);
       await mockBoxArtOnly(page);
-      await page.goto('/shelves');
+      await page.goto('/');
       await settledWorkspace(page);
       for (let cycle = 0; cycle < 3; cycle++) {
         await test.step(`navigation cycle ${cycle + 1}`, async () => {
           await page
-            .locator('[data-shelf-scene="/shelves"] [data-part-category="figure"]')
+            .locator('[data-shelf-scene="/"] [data-part-category="figure"]')
             .evaluate((node) => scrollTo(0, scrollY + node.getBoundingClientRect().top - 80));
           await startNeighborFrames(page);
           await page.getByRole('link', { name: /View all \d+ Figures items/ }).click();
@@ -1813,7 +1812,7 @@ for (const width of [1280, 390]) {
             await page.getByRole('link', { name: 'Back to shelves' }).click();
           }
           await settledWorkspace(page);
-          await expect(page).toHaveURL(/\/shelves$/);
+          await expect(page).toHaveURL(/\/$/);
         });
       }
     });
@@ -1838,7 +1837,7 @@ async function assertCoverMovement(page: Page) {
 test('cover handoff retries a gallery frame that has not acquired layout yet', async ({ page }) => {
   await mock(page);
   await mockBoxArtOnly(page);
-  await page.goto('/shelves/category/gunpla');
+  await page.goto('/shelf/gunpla');
   await settledWorkspace(page);
   await page.evaluate(() => {
     const original = Element.prototype.getBoundingClientRect;
@@ -1862,7 +1861,7 @@ test('switching to reduced motion during category entry releases pending bridges
   page,
 }) => {
   await mock(page);
-  await page.goto('/shelves');
+  await page.goto('/');
   await settledWorkspace(page);
   await page
     .getByRole('link', { name: /View all \d+ Gunpla items/ })
@@ -1885,7 +1884,7 @@ for (const width of [1280, 390]) {
       test.setTimeout(60_000);
       await page.setViewportSize({ width, height: 700 });
       const offsets = await mock(page);
-      await page.goto('/shelves');
+      await page.goto('/');
       await settledWorkspace(page);
       for (let cycle = 0; cycle < 5; cycle++) {
         if (back === 'browser' && cycle > 0) await page.goForward();
@@ -1930,7 +1929,7 @@ for (const width of [1280, 390]) {
 }
 
 for (const width of [1280, 390]) {
-  for (const origin of ['/shelves', '/shelves/category/gunpla']) {
+  for (const origin of ['/', '/shelf/gunpla']) {
     test(`box-art entry replays with a restored photograph from ${origin} at ${width}px`, async ({
       page,
     }) => {
@@ -1966,7 +1965,7 @@ for (const width of [1280, 390]) {
         if (visit % 2) {
           await page
             .getByRole('link', {
-              name: origin === '/shelves' ? 'Back to shelves' : 'Back to Gunpla',
+              name: origin === '/' ? 'Back to shelves' : 'Back to Gunpla',
               exact: true,
             })
             .click();
@@ -1985,7 +1984,7 @@ for (const stage of ['zoom', 'handoff'] as const) {
     page,
   }) => {
     await mock(page);
-    await page.goto('/shelves/category/gunpla');
+    await page.goto('/shelf/gunpla');
     await settledWorkspace(page);
     await page
       .getByRole('link', { name: 'Kit 1', exact: true })
@@ -2007,14 +2006,14 @@ for (const stage of ['zoom', 'handoff'] as const) {
       requestAnimationFrame(tick);
     }, stage);
     await page.getByRole('link', { name: 'Kit 1', exact: true }).click();
-    await expect(page).toHaveURL(/\/shelves\/category\/gunpla$/);
+    await expect(page).toHaveURL(/\/shelf\/gunpla$/);
     await settledWorkspace(page);
     await expect(page.locator('[data-shelf-morph-overlay], [data-shelf-morph-blend]')).toHaveCount(
       0,
     );
     await recordCoverMovement(page);
     await page.goForward();
-    await expect(page).toHaveURL(/\/shelves\/collection\/1\//);
+    await expect(page).toHaveURL(/\/item\/1\//);
     await settledWorkspace(page);
     await assertCoverMovement(page);
     await expect(page.getByText('2 / 2', { exact: true })).toBeVisible();
@@ -2033,7 +2032,7 @@ test('direct detail title follows loaded item while category owns the title afte
     await response;
     await route.fulfill({ json: { data: { ...item(9), title: 'Named model', pictures: [] } } });
   });
-  await page.goto('/shelves/collection/9/named-model');
+  await page.goto('/item/9/named-model');
   await expect(page).toHaveTitle('Collection Detail | Hobby Collection');
   release();
   await expect(page).toHaveTitle('Named model | Hobby Collection');
@@ -2060,7 +2059,7 @@ test('category shelves depart vertically away from the selected shelf and return
     };
     return route.fulfill({ json: data });
   });
-  await page.goto('/shelves');
+  await page.goto('/');
   await settledWorkspace(page);
   const selectors = [
     '[data-scene-part="shelf"][data-part-category="gunpla"]',
@@ -2097,7 +2096,7 @@ test('mixed-height boxes on the selected row spread sideways and return from the
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="80"><rect width="400" height="80" fill="blue"/></svg>',
     }),
   );
-  await page.goto('/shelves');
+  await page.goto('/');
   await expect(page.getByRole('img', { name: 'Kit 2', exact: true })).toBeVisible();
   await settledWorkspace(page);
   const selectors = ['[data-part-item="2"]', '[data-part-item="4"]'];
@@ -2117,7 +2116,7 @@ test('mixed-height boxes on the selected row spread sideways and return from the
   await settledWorkspace(page);
 });
 
-for (const path of ['/collection/1/kit-1', '/shelves/collection/1/kit-1']) {
+for (const path of ['/collection/1/kit-1', '/item/1/kit-1']) {
   for (const width of [1280, 390]) {
     test(`description preserves whitespace as inert plain text on ${path} at ${width}px`, async ({
       page,
@@ -2251,7 +2250,7 @@ for (const width of [1280, 390]) {
       await route.fallback();
     });
     try {
-      await page.goto('/shelves');
+      await page.goto('/');
       await settledWorkspace(page);
       await expect
         .poll(() =>
@@ -2304,7 +2303,7 @@ test('stationary shared artwork completes the bridge and interrupted category na
   page,
 }) => {
   await mock(page);
-  await page.goto('/shelves');
+  await page.goto('/');
   await settledWorkspace(page);
   await page.evaluate(() => {
     const original = Element.prototype.getBoundingClientRect;
@@ -2314,7 +2313,7 @@ test('stationary shared artwork completes the bridge and interrupted category na
     Element.prototype.getBoundingClientRect = function () {
       if (
         this.matches('img[data-shelf-morph="cover-1"]') &&
-        this.closest('[data-shelf-scene="/shelves/category/gunpla"]')
+        this.closest('[data-shelf-scene="/shelf/gunpla"]')
       )
         return new DOMRect(source.x, source.y, source.width, source.height);
       return original.call(this);
@@ -2332,10 +2331,7 @@ test('stationary shared artwork completes the bridge and interrupted category na
   await page.goBack();
   await settledWorkspace(page);
   await expect(page.locator('[data-category-bridge]')).toHaveCount(0);
-  await expect(page.locator('[data-scene-active="true"]')).toHaveAttribute(
-    'data-shelf-scene',
-    '/shelves',
-  );
+  await expect(page.locator('[data-scene-active="true"]')).toHaveAttribute('data-shelf-scene', '/');
 });
 
 test('wrapped overview rows keep unclipped artwork and unbridged ledges on return', async ({
@@ -2343,7 +2339,7 @@ test('wrapped overview rows keep unclipped artwork and unbridged ledges on retur
 }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await mock(page);
-  await page.goto('/shelves');
+  await page.goto('/');
   await settledWorkspace(page);
   await page
     .locator('[data-shelf-scroll]')
@@ -2369,11 +2365,46 @@ test('wrapped overview rows keep unclipped artwork and unbridged ledges on retur
   ).toBe(0);
 });
 
+for (const width of [390, 1280]) {
+  test(`Shelves headings receive focus without outlines at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await mock(page);
+    await page.goto('/');
+    const overview = page.getByRole('heading', { name: 'My Collection', exact: true });
+    await expect(overview).toBeFocused();
+    await expect(overview).toHaveCSS('outline-style', 'none');
+    await page.reload();
+    await expect(overview).toBeFocused();
+    await expect(overview).toHaveCSS('outline-style', 'none');
+
+    const viewAll = page.getByRole('link', { name: /View all \d+ Gunpla items/ });
+    await page.keyboard.press('Tab');
+    await viewAll.focus();
+    await expect(viewAll).toHaveCSS('outline-style', 'solid');
+    await page.keyboard.press('Enter');
+    const category = page.getByRole('heading', { name: 'Gunpla', exact: true });
+    await expect(category).toBeFocused();
+    await expect(category).toHaveCSS('outline-style', 'none');
+    const item = page.getByRole('link', { name: 'Kit 1', exact: true });
+    await item.focus();
+    await expect(item).toHaveCSS('outline-style', 'solid');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Collection notes')).toBeVisible();
+    const detail = page.getByRole('heading', { name: 'Kit 1', exact: true });
+    await expect(detail).toBeFocused();
+    await expect(detail).toHaveCSS('outline-style', 'none');
+    await page.getByRole('link', { name: 'Back to Gunpla' }).press('Enter');
+    await expect(item).toBeFocused();
+    await expect(item).toHaveCSS('outline-style', 'solid');
+  });
+}
+
 test('shelves links keep keyboard focus visible without leaving pointer outlines', async ({
   page,
 }) => {
   await mock(page);
-  await page.goto('/shelves');
+  await page.goto('/');
   await settledWorkspace(page);
   const viewAll = page.getByRole('link', { name: /View all \d+ Gunpla items/ });
   await page.keyboard.press('Tab');
@@ -2462,7 +2493,7 @@ async function startNeighborFrames(page: Page) {
       },
     });
     const tick = () => {
-      const root = document.querySelector('[data-shelf-scene="/shelves"]');
+      const root = document.querySelector('[data-shelf-scene="/"]');
       const above = root?.querySelector('[data-scene-part="shelf"][data-part-category="gunpla"]');
       const below = root?.querySelector(
         '[data-scene-part="shelf"][data-part-category="other-model-kit"]',
@@ -2545,7 +2576,7 @@ for (const width of [1280, 390]) {
     }) => {
       await page.setViewportSize({ width, height: 700 });
       const figureRequests = await mockThreeShelves(page, true);
-      await page.goto('/shelves');
+      await page.goto('/');
       await settledWorkspace(page);
       await expect
         .poll(() =>
@@ -2569,7 +2600,7 @@ for (const width of [1280, 390]) {
       );
       for (let cycle = 0; cycle < 5; cycle++) {
         await page
-          .locator('[data-shelf-scene="/shelves"] [data-part-category="figure"]')
+          .locator('[data-shelf-scene="/"] [data-part-category="figure"]')
           .evaluate((node) => scrollTo(0, scrollY + node.getBoundingClientRect().top - 80));
         const position = await page.evaluate(() => scrollY);
         const below = page.locator(
@@ -2625,10 +2656,10 @@ test('quick scrolled Back and View All still spreads neighboring shelf groups', 
 }) => {
   await page.setViewportSize({ width: 1280, height: 700 });
   await mockThreeShelves(page);
-  await page.goto('/shelves');
+  await page.goto('/');
   await settledWorkspace(page);
   await page
-    .locator('[data-shelf-scene="/shelves"] [data-part-category="figure"]')
+    .locator('[data-shelf-scene="/"] [data-part-category="figure"]')
     .evaluate((node) => scrollTo(0, scrollY + node.getBoundingClientRect().top - 80));
   await page.getByRole('link', { name: /View all \d+ Figures items/ }).click();
   await settledWorkspace(page);
@@ -2636,10 +2667,7 @@ test('quick scrolled Back and View All still spreads neighboring shelf groups', 
   await page
     .locator('[data-scene-active="true"] [data-shelf-back]')
     .evaluate((node) => (node as HTMLAnchorElement).click());
-  await expect(page.locator('[data-scene-active="true"]')).toHaveAttribute(
-    'data-shelf-scene',
-    '/shelves',
-  );
+  await expect(page.locator('[data-scene-active="true"]')).toHaveAttribute('data-shelf-scene', '/');
   await startNeighborFrames(page);
   await page
     .locator('[data-scene-active="true"] [data-shelf-anchor="category-figure"]')
@@ -2656,19 +2684,16 @@ test('an interrupted switch between categories keeps each ledge tied to its own 
 }) => {
   await page.setViewportSize({ width: 1280, height: 1400 });
   await mockThreeShelves(page);
-  await page.goto('/shelves');
+  await page.goto('/');
   await settledWorkspace(page);
   await page.getByRole('link', { name: /View all \d+ Gunpla items/ }).click();
   await settledWorkspace(page);
   await page
     .locator('[data-scene-active="true"] [data-shelf-back]')
     .evaluate((node) => (node as HTMLAnchorElement).click());
-  await expect(page.locator('[data-scene-active="true"]')).toHaveAttribute(
-    'data-shelf-scene',
-    '/shelves',
-  );
+  await expect(page.locator('[data-scene-active="true"]')).toHaveAttribute('data-shelf-scene', '/');
   const expected = await page.evaluate(() => {
-    const root = document.querySelector('[data-shelf-scene="/shelves"]')!;
+    const root = document.querySelector('[data-shelf-scene="/"]')!;
     const ledge = root.querySelector('[data-part-category="figure"] [data-scene-ledge]')!;
     const previous = document.querySelector(
       '[data-category-bridge="gunpla"] [data-category-bridge-item="ledge"]',
@@ -2711,7 +2736,7 @@ async function recordCategorySpread(page: Page, selected: number, columns: numbe
         },
       });
       const tick = () => {
-        const root = document.querySelector('[data-shelf-scene="/shelves/category/gunpla"]');
+        const root = document.querySelector('[data-shelf-scene="/shelf/gunpla"]');
         frames.push(
           neighbors.map(({ id, direction }) => {
             const node = root!.querySelector(`[data-part-item="${id}"]`)!;
@@ -2763,7 +2788,7 @@ for (const width of [1280, 390]) {
       test.setTimeout(60_000);
       await page.setViewportSize({ width, height: 1100 });
       await mock(page);
-      await page.goto('/shelves/category/gunpla');
+      await page.goto('/shelf/gunpla');
       await loadAll(page);
       await settledWorkspace(page);
       const columns = width === 390 ? 2 : 6;
@@ -2821,7 +2846,7 @@ for (const count of [0, 1, 6, 7]) {
         },
       }),
     );
-    await page.goto('/shelves');
+    await page.goto('/');
     await settledWorkspace(page);
     const scene = page.locator('[data-scene-active="true"]');
     await expect(scene.getByRole('link', { name: /^Kit / })).toHaveCount(Math.min(count, 6));
@@ -2903,10 +2928,10 @@ for (const mode of ['delayed', 'cached', 'single', 'no-cover', 'empty'] as const
       await route.fulfill({ json: { data: record } });
     });
     if (mode === 'cached') {
-      await page.goto('/shelves/collection/1/kit-1');
+      await page.goto('/item/1/kit-1');
       await expect(page.getByText('2 / 3', { exact: true })).toBeVisible();
       await page.reload();
-    } else await page.goto('/shelves/collection/1/kit-1');
+    } else await page.goto('/item/1/kit-1');
     if (mode === 'delayed') {
       await expect(page.getByText('Loading collection detail...', { exact: true })).toBeAttached();
       await expect(page.getByText('1 / 3', { exact: true })).toHaveCount(0);
@@ -2955,7 +2980,7 @@ test('gallery restores image identity after reordering and clamps a removed sele
   await page.route(/\/collection\/1$/, (route) =>
     route.fulfill({ json: { data: { ...item(1), pictures } } }),
   );
-  await page.goto('/shelves/collection/1/kit-1');
+  await page.goto('/item/1/kit-1');
   await page.getByRole('button', { name: 'Show photo 2', exact: true }).click();
   await expect(page.getByText('3 / 3', { exact: true })).toBeVisible();
   pictures = [pictures[1], pictures[0]];
@@ -3018,7 +3043,7 @@ for (const category of ['figure', 'other-model-kit'] as const) {
       };
       return route.fulfill({ json: response });
     });
-    await page.goto('/shelves');
+    await page.goto('/');
     await settledWorkspace(page);
     const root = page.locator('[data-scene-active="true"]');
     for (const id of [101, 102, 201]) {
@@ -3070,7 +3095,7 @@ for (const scale of [undefined, '', ' Unknown Scale ', 'unknown scale', '1/144',
         },
       }),
     );
-    await page.goto('/shelves/collection/1/kit-1');
+    await page.goto('/item/1/kit-1');
     await settledWorkspace(page);
     const known = scale === '1/144' || scale === 'Non-scale';
     const info = page.locator('[data-detail-information]');
@@ -3088,7 +3113,7 @@ for (const width of [1440, 390]) {
   }) => {
     await page.setViewportSize({ width, height: 1100 });
     await mock(page);
-    await page.goto('/shelves');
+    await page.goto('/');
     await settledWorkspace(page);
     await page
       .getByRole('link', { name: 'Kit 1', exact: true })
@@ -3130,7 +3155,7 @@ for (const width of [1440, 390]) {
             ).filter(painted).length,
             ledges: Array.from(
               document.querySelectorAll(
-                '[data-shelf-scene="/shelves"] [data-scene-ledge]:not([data-shelf-leading-ledge])',
+                '[data-shelf-scene="/"] [data-scene-ledge]:not([data-shelf-leading-ledge])',
               ),
             ).map((node) => ({
               opacity: Number(getComputedStyle(node).opacity),
@@ -3188,7 +3213,7 @@ test('resizing an active category morph settles the responsive destination and r
   page,
 }) => {
   await mock(page);
-  await page.goto('/shelves');
+  await page.goto('/');
   await settledWorkspace(page);
   await page.getByRole('link', { name: /View all \d+ Gunpla items/ }).click();
   await expect(page.locator('[data-category-bridge]')).toBeAttached();
@@ -3205,7 +3230,7 @@ test('resizing an active category morph settles the responsive destination and r
 
 test('resize during category bridge decoding releases stale work', async ({ page }) => {
   await mock(page);
-  await page.goto('/shelves');
+  await page.goto('/');
   await settledWorkspace(page);
   await page.evaluate(() => {
     const decode = HTMLImageElement.prototype.decode;
@@ -3232,7 +3257,7 @@ for (const width of [390, 820, 1100, 1700]) {
     await mock(page);
     await page.setViewportSize({ width, height: 1000 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/shelves');
+    await page.goto('/');
     await settledWorkspace(page);
     const bounds = () =>
       page.locator('[data-scene-active="true"] [data-shelf-container]').evaluate((node) => {
@@ -3284,7 +3309,7 @@ for (const reduced of [false, true]) {
       await gate;
       await route.fulfill({ path: 'public/favicon.png' }).catch(() => undefined);
     });
-    await page.goto('/shelves/collection/1/kit-1');
+    await page.goto('/item/1/kit-1');
     await settledWorkspace(page);
     await expect(page.locator('[data-gallery-current-image]')).toBeVisible();
     try {
@@ -3332,7 +3357,7 @@ test('rapid gallery changes discard old layers and ignore late image completion'
     await gate;
     await route.fulfill({ path: 'public/favicon.png' }).catch(() => undefined);
   });
-  await page.goto('/shelves/collection/1/kit-1');
+  await page.goto('/item/1/kit-1');
   await settledWorkspace(page);
   try {
     await page.getByRole('button', { name: 'Next image', exact: true }).click();
@@ -3356,7 +3381,7 @@ test('enabling reduced motion during a gallery slide removes the outgoing layer'
   page,
 }) => {
   await mock(page);
-  await page.goto('/shelves/collection/1/kit-1');
+  await page.goto('/item/1/kit-1');
   await settledWorkspace(page);
   await expect(page.getByRole('img', { name: 'Kit 1 - Photo 1', exact: true })).toBeVisible();
   const outgoingCount = await page
@@ -3409,7 +3434,7 @@ test('returning to a category while the selected image is pending preserves navi
     await gate;
     await route.fulfill({ path: 'public/favicon.png' }).catch(() => undefined);
   });
-  await page.goto('/shelves/category/gunpla');
+  await page.goto('/shelf/gunpla');
   await settledWorkspace(page);
   const link = page.getByRole('link', { name: 'Kit 1', exact: true });
   await link.click();
@@ -3445,7 +3470,7 @@ test('returning to a category while the selected image is pending preserves navi
 });
 
 for (const width of [390, 1280]) {
-  for (const origin of ['/shelves', '/shelves/category/gunpla']) {
+  for (const origin of ['/', '/shelf/gunpla']) {
     test(`only painted box art opens details from ${origin} at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await mock(page);
@@ -3524,7 +3549,7 @@ for (const width of [390, 1280]) {
           restingEntry.key,
         );
         expect(savedOffset).toBeCloseTo(restingEntry.offset, 0);
-        await expect(page).toHaveURL(new RegExp(`/shelves/collection/${id}/`));
+        await expect(page).toHaveURL(new RegExp(`/item/${id}/`));
         await settledWorkspace(page);
         await page.goBack();
         await settledWorkspace(page);
@@ -3536,7 +3561,7 @@ for (const width of [390, 1280]) {
       await first.focus();
       await expect(first).toHaveCSS('outline-style', 'solid');
       await page.keyboard.press('Enter');
-      await expect(page).toHaveURL(/\/shelves\/collection\/1\//);
+      await expect(page).toHaveURL(/\/item\/1\//);
       await settledWorkspace(page);
     });
   }
@@ -3571,7 +3596,7 @@ for (const width of [390, 1280]) {
         body: `<svg xmlns="http://www.w3.org/2000/svg" width="${route.request().url().endsWith('/kit-2.png') ? 100 : 300}" height="100"><rect width="100%" height="100%" fill="#a84935"/></svg>`,
       }),
     );
-    await page.goto('/shelves');
+    await page.goto('/');
     await settledWorkspace(page);
     const overviewSpacing = await page
       .locator('[data-scene-active="true"] [data-scene-part="shelf"]')
@@ -3643,3 +3668,35 @@ for (const width of [390, 1280]) {
     );
   });
 }
+
+test('legacy shelf bookmarks replace the history entry and preserve query and fragment', async ({
+  page,
+}) => {
+  await mock(page);
+  await page.goto('/admin/login');
+  for (const [oldPath, newPath] of [
+    ['/shelves', '/'],
+    ['/shelves/category/gunpla', '/shelf/gunpla'],
+    ['/shelves/collection/1', '/item/1'],
+    ['/shelves/collection/1/kit-1', '/item/1/kit-1'],
+  ]) {
+    await page.goto(oldPath + '?ref=bookmark#saved');
+    await expect(page).toHaveURL(new URL(newPath + '?ref=bookmark#saved', page.url()).href);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/admin\/login$/);
+  }
+});
+
+test('home routes tracking URLs to Shelves and classic filter bookmarks to Classic', async ({
+  page,
+}) => {
+  await mock(page);
+  await mockClassic(page);
+  await page.goto('/?utm_source=share#saved');
+  await expect(page.getByRole('button', { name: 'Switch to Classic View' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Switch to Classic View' })).toBeVisible();
+  await page.goto('/?sortby=name&limit=10&utm_source=share#saved');
+  await expect(page).toHaveURL(/\/classic\?sortby=name&limit=10&utm_source=share#saved$/);
+  await expect(page.getByRole('button', { name: 'Switch to Shelves View' })).toBeVisible();
+});

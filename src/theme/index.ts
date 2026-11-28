@@ -1,8 +1,48 @@
-import { createSystem, defaultConfig, defineConfig } from '@chakra-ui/react';
+import { createSystem, defaultConfig, defineConfig, defineTextStyles } from '@chakra-ui/react';
+import { fieldAnatomy } from '@chakra-ui/react/anatomy';
+
+const geist = '"Geist Variable", system-ui, sans-serif';
+
+const textStyles = defineTextStyles({
+  homeTitle: {
+    value: { fontSize: { base: '3xl', md: '4xl' }, fontWeight: 'bold', lineHeight: 'tight' },
+  },
+  pageTitle: {
+    value: { fontSize: { base: '2xl', md: '3xl' }, fontWeight: 'semibold', lineHeight: 'tight' },
+  },
+  sectionTitle: {
+    value: { fontSize: { base: 'xl', md: '2xl' }, fontWeight: 'semibold', lineHeight: 'tight' },
+  },
+  itemTitle: {
+    value: { fontSize: 'md', fontWeight: 'semibold', lineHeight: 'short' },
+  },
+  body: {
+    value: { fontSize: 'md', fontWeight: 'normal', lineHeight: 'relaxed' },
+  },
+  controlLabel: {
+    value: { fontSize: 'sm', fontWeight: 'medium', lineHeight: 'short' },
+  },
+  metadata: {
+    value: { fontSize: 'sm', fontWeight: 'normal', lineHeight: 'short' },
+  },
+});
 
 const customConfig = defineConfig({
   theme: {
+    textStyles,
+    slotRecipes: {
+      field: {
+        slots: fieldAnatomy.keys(),
+        base: {
+          label: { textStyle: 'controlLabel' },
+        },
+      },
+    },
     tokens: {
+      fonts: {
+        body: { value: geist },
+        heading: { value: geist },
+      },
       colors: {
         gold: { value: '#EAB308' },
         purple: { value: '#7C3AED' },

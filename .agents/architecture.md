@@ -18,22 +18,28 @@
 | `src/services/`, `src/libs/collection/`, `src/config/`                                   | See [Data and authentication](data-and-auth.md)                                       |
 | `src/worker.ts`, `wrangler.jsonc`                                                        | Cloudflare asset serving and bot-specific collection metadata rewriting               |
 
+## Typography
+
+Geist Variable is bundled at the app entry point and used by the Chakra body and heading tokens. Reuse the shared home, page, section, item, body, control label, and metadata text styles in the theme. Loading headings use the same style as their loaded counterparts.
+
 ## Routes and layout ownership
 
 `src/router/index.ts` exports an `IRoute[]`. `App.tsx` recursively converts it with `toRouteObjects` and passes it to `createBrowserRouter`. Add routes through that tree rather than creating a separate route renderer.
 
-| Path                              | Access    | Page                        |
-| --------------------------------- | --------- | --------------------------- |
-| `/`                               | Public    | `collection_list`           |
-| `/collection/:id/:title?`         | Public    | `collection_detail`         |
-| `/shelves`                        | Public    | `collection_shelf`          |
-| `/shelves/category/:categorySlug` | Public    | `collection_shelf/category` |
-| `/shelves/collection/:id/:title?` | Public    | `collection_shelf_detail`   |
-| `/admin/login`                    | Public    | `admin_login`               |
-| `/admin/collections`              | Protected | `admin_collection_list`     |
-| `/admin/catalog`                  | Protected | `admin_catalog`             |
-| `/collection/new`                 | Protected | `collection_form`           |
-| `/collection/:id/edit`            | Protected | `collection_form`           |
+| Path                      | Access    | Page                        |
+| ------------------------- | --------- | --------------------------- |
+| `/classic`                | Public    | `collection_list`           |
+| `/collection/:id/:title?` | Public    | `collection_detail`         |
+| `/`                       | Public    | `collection_shelf`          |
+| `/shelf/:categorySlug`    | Public    | `collection_shelf/category` |
+| `/item/:id/:title?`       | Public    | `collection_shelf_detail`   |
+| `/admin/login`            | Public    | `admin_login`               |
+| `/admin/collections`      | Protected | `admin_collection_list`     |
+| `/admin/catalog`          | Protected | `admin_catalog`             |
+| `/collection/new`         | Protected | `collection_form`           |
+| `/collection/:id/edit`    | Protected | `collection_form`           |
+
+Legacy `/shelves`, `/shelves/category/:categorySlug`, and `/shelves/collection/:id/:title?` links replace the history entry at the corresponding public route, preserving search and hash. Root bookmarks with recognized Classic list filter, sort, or pagination keys open `/classic`; tracking-only root links open Shelves.
 
 `PublicRouter` wraps the route outlet in `HobbyShowcaseLayout`. It derives header visibility from matched routes' `handle.showHeader` metadata. Standard list/detail and protected management pages opt in; login and shelves do not.
 

@@ -116,19 +116,20 @@ const AdminCollectionList = () => {
       <Box maxW="78rem" mx="auto" px={{ base: 4, md: 6, lg: 8 }} py={8}>
         <Flex justify="space-between" align="center" gap={4} mb={6} wrap="wrap">
           <Box>
-            <Heading size="lg">Manage collections</Heading>
-            <Text color="fg.muted" mt={1}>
+            <Heading textStyle="pageTitle">Manage collections</Heading>
+            <Text color="fg.muted" textStyle="body" mt={1}>
               Review and update your collection items.
             </Text>
           </Box>
-          <Flex gap={2}>
-            <Button asChild variant="outline">
+          <Flex gap={2} wrap="wrap">
+            <Button asChild variant="outline" minH="11">
               <RouterLink to="/admin/catalog">
                 <Database size={16} aria-hidden="true" /> Manage catalog
               </RouterLink>
             </Button>
             <Button
               variant="outline"
+              minH="11"
               onClick={() => {
                 clearAuthToken();
                 navigate('/admin/login', { replace: true });
@@ -136,7 +137,7 @@ const AdminCollectionList = () => {
             >
               <LogOut size={16} aria-hidden="true" /> Logout
             </Button>
-            <Button asChild colorPalette="blue">
+            <Button asChild colorPalette="blue" minH="11">
               <RouterLink to="/collection/new">
                 <Plus size={16} aria-hidden="true" /> Add new
               </RouterLink>
@@ -187,7 +188,7 @@ const AdminCollectionList = () => {
                         textAlign="left"
                         px={4}
                         py={3}
-                        fontSize="sm"
+                        textStyle="controlLabel"
                         color="fg.muted"
                       >
                         {heading}
@@ -211,13 +212,13 @@ const AdminCollectionList = () => {
                           rounded="md"
                           objectFit="cover"
                         />
-                        <Text fontWeight="medium" lineClamp={2}>
+                        <Text textStyle="itemTitle" lineClamp={2}>
                           {collection.title}
                         </Text>
                       </Flex>
                     </Box>
                     <Box as="td" px={4} py={3}>
-                      <Text fontSize="sm">{collection.type?.name ?? '—'}</Text>
+                      <Text textStyle="metadata">{collection.type?.name ?? '—'}</Text>
                     </Box>
                     <Box as="td" px={4} py={3}>
                       <Badge
@@ -233,7 +234,7 @@ const AdminCollectionList = () => {
                       </Badge>
                     </Box>
                     <Box as="td" px={4} py={3}>
-                      <Text fontSize="sm">{collection.release_type?.name ?? '—'}</Text>
+                      <Text textStyle="metadata">{collection.release_type?.name ?? '—'}</Text>
                     </Box>
                     <Box as="td" px={4} py={3} textAlign="right">
                       <Button asChild size="sm" variant="outline">
@@ -258,7 +259,7 @@ const AdminCollectionList = () => {
           <Button size="sm" variant="outline" disabled={!canGoPrev} onClick={goPrevPage}>
             Previous
           </Button>
-          <Text fontSize="sm">Page {currentPage}</Text>
+          <Text textStyle="metadata">Page {currentPage}</Text>
           <Button size="sm" variant="outline" disabled={!canGoNext} onClick={goNextPage}>
             Next
           </Button>

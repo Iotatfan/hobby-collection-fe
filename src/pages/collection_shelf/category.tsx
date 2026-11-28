@@ -7,7 +7,7 @@ import { ShelfSceneContext, useShelfLocation } from '@/layouts/shelves/scene';
 /** Lazy data controller; the workspace retains the visual category shell. */
 export default function CollectionShelfCategory() {
   const location = useShelfLocation();
-  const slug = location.pathname.split('/')[3];
+  const slug = location.pathname.split('/')[2];
   const category = isCategory(slug) ? slug : undefined;
   const filters = useCategoryFilters(category);
   const shelf = useCategoryShelves(category, filters.filters);

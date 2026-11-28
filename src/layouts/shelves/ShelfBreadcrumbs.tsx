@@ -13,7 +13,7 @@ export default function ShelfBreadcrumbs({
   return (
     <Box as="nav" aria-label="Breadcrumb" mb={4} color="shelves.muted" overflowWrap="anywhere">
       <Link asChild color="shelves.link" minH="44px" focusVisibleRing="outside">
-        <RouterLink to="/shelves">Collection</RouterLink>
+        <RouterLink to="/">Collection</RouterLink>
       </Link>
       {category && (
         <>
@@ -21,9 +21,7 @@ export default function ShelfBreadcrumbs({
             /
           </Text>
           <Link asChild color="shelves.link" minH="44px" focusVisibleRing="outside">
-            <RouterLink to={`/shelves/category/${category}`}>
-              {categories[category].name}
-            </RouterLink>
+            <RouterLink to={`/shelf/${category}`}>{categories[category].name}</RouterLink>
           </Link>
         </>
       )}

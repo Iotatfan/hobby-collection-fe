@@ -14,7 +14,7 @@ import { useMemo, useEffect, useState, useCallback, useRef } from 'react';
 import { ChevronLeft, ChevronRight, ArrowLeft } from 'lucide-react';
 import { AnimatePresence, motion, useAnimation } from 'framer-motion';
 import { cloudinarySizes } from '@/utils/cloudinary';
-import { Link as RouterLink, useParams, useNavigate } from 'react-router-dom';
+import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import KitSpecifications from '@/pages/collection_detail/parts/KitSpecifications';
 import ReleaseBadge from '@/pages/collection_list/parts/ReleaseBadge';
 import {
@@ -32,6 +32,7 @@ const MotionHStack = motion.create(HStack);
 
 const CollectionDetail = () => {
   const { id, title } = useParams<{ id: string; title: string }>();
+  const location = useLocation();
   const navigate = useNavigate();
   const { getCollectionDetail, collection } = useCollectionDetail();
   const [isLoading, setIsLoading] = useState(false);
@@ -133,20 +134,12 @@ const CollectionDetail = () => {
   }, [imageCount, currentIndex, animateToThumbnail]);
 
   const handleBackToCollection = useCallback(() => {
-    const hasRouterHistory =
-      typeof window.history.state?.idx === 'number' && window.history.state.idx > 0;
-    const hasSameOriginReferrer =
-      typeof document.referrer === 'string' &&
-      document.referrer.length > 0 &&
-      new URL(document.referrer).origin === window.location.origin;
-
-    if (hasRouterHistory || hasSameOriginReferrer) {
+    if (location.state?.fromClassicList && window.history.state?.idx > 0) {
       navigate(-1);
       return;
     }
-
-    navigate('/', { replace: true });
-  }, [navigate]);
+    navigate('/classic', { replace: true });
+  }, [navigate, location.state]);
 
   useEffect(() => {
     if (imageCount > 0 && dragConstraints.left !== 0) {
@@ -249,10 +242,10 @@ const CollectionDetail = () => {
       const currentSlug = slugify(collection.title);
 
       if (title !== currentSlug) {
-        navigate(`/collection/${id}/${currentSlug}`, { replace: true });
+        navigate(`/collection/${id}/${currentSlug}`, { replace: true, state: location.state });
       }
     }
-  }, [collection, id, title, navigate]);
+  }, [collection, id, title, navigate, location.state]);
 
   // --- Fetch ---
   useEffect(() => {
@@ -309,8 +302,8 @@ const CollectionDetail = () => {
         <Text color="red.500" fontSize="lg">
           {errorMessage}
         </Text>
-        <Button asChild variant="outline" size="sm">
-          <RouterLink to="/">Back to Collection</RouterLink>
+        <Button onClick={handleBackToCollection} variant="outline" size="md">
+          Back to Collection
         </Button>
       </Box>
     );
@@ -618,12 +611,7 @@ const CollectionDetail = () => {
           </HStack>
 
           {/* Title */}
-          <Text
-            fontSize={{ base: '2xl', lg: '3xl' }}
-            fontWeight="bold"
-            color="gray.800"
-            lineHeight="shorter"
-          >
+          <Text as="h1" textStyle="pageTitle" color="gray.800">
             {collection?.title}
           </Text>
 
@@ -644,9 +632,8 @@ const CollectionDetail = () => {
                 ref={descriptionRef}
                 whiteSpace="pre-wrap"
                 overflowWrap="anywhere"
-                fontSize={{ base: 'md', lg: 'lg' }}
+                textStyle="body"
                 color="gray.700"
-                lineHeight="relaxed"
                 lineClamp={isDescriptionExpanded ? 'none' : { base: '4', lg: '6' }}
               >
                 {descriptionText}
@@ -689,16 +676,11 @@ const CollectionDetail = () => {
 
           {addonLabels.length > 0 && (
             <VStack align="start" gap={1} maxWidth="520px">
-              <Text fontSize={{ base: 'sm', lg: 'md' }} color="gray.500">
+              <Text textStyle="metadata" color="gray.500">
                 Addons
               </Text>
               {addonLabels.map((addon) => (
-                <Text
-                  key={addon}
-                  fontSize={{ base: 'md', lg: 'lg' }}
-                  color="gray.700"
-                  lineHeight="relaxed"
-                >
+                <Text key={addon} textStyle="body" color="gray.700">
                   {addon}
                 </Text>
               ))}
@@ -707,7 +689,7 @@ const CollectionDetail = () => {
 
           {collection?.features && collection.features.length > 0 && (
             <VStack align="start" gap={2} maxWidth="520px" w="full" mt={1}>
-              <Text fontSize={{ base: 'sm', lg: 'md' }} color="gray.500">
+              <Text textStyle="metadata" color="gray.500">
                 Features
               </Text>
               <Flex wrap="wrap" gap={2}>
@@ -732,7 +714,7 @@ const CollectionDetail = () => {
 
           {collection?.modifications && collection.modifications.length > 0 && (
             <VStack align="start" gap={2} maxWidth="520px" w="full" mt={1}>
-              <Text fontSize={{ base: 'sm', lg: 'md' }} color="gray.500">
+              <Text textStyle="metadata" color="gray.500">
                 Modifications
               </Text>
               <Flex wrap="wrap" gap={2}>

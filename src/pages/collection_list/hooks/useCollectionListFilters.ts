@@ -6,7 +6,7 @@ import {
   IReleaseTypeDrawerItem,
 } from '@/libs/collection/collection';
 import { useCallback, useEffect, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 export const LIMIT_OPTIONS = [10, 20, 30, 50] as const;
 export const SORT_OPTIONS = [
@@ -92,6 +92,8 @@ const useCollectionListFilters = ({
   figureScaleOptions,
   releaseTypeOptions,
 }: UseCollectionListFiltersOptions) => {
+  const { hash } = useLocation();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const collectionValue = useMemo(() => searchParams.get('collection') ?? '', [searchParams]);
@@ -129,13 +131,9 @@ const useCollectionListFilters = ({
     () => parsePositiveNumberParam(searchParams.get('grade_id')),
     [searchParams],
   );
-  const selectedFigureScaleId = useMemo(
-    () =>
-      parsePositiveNumberParam(searchParams.get('scale_id')) ??
-      parsePositiveNumberParam(searchParams.get('grade_id')),
-    [searchParams],
-  );
-  const isResolvingCollectionSlug = Boolean(collectionValue) && collectionTypeOptions.length === 0;
+  const isResolvingCollectionSlug =
+    (Boolean(collectionValue) || searchParams.has('collection_type_id')) &&
+    collectionTypeOptions.length === 0;
   const selectedCollectionType = useMemo(
     () => collectionTypeOptions.find((option) => option.id === collectionTypeId),
     [collectionTypeId, collectionTypeOptions],
@@ -147,6 +145,11 @@ const useCollectionListFilters = ({
     selectedCollectionType && isFigureCollectionType(selectedCollectionType.name),
   );
 
+  // Older Figure bookmarks stored the scale in grade_id.
+  const selectedFigureScaleId =
+    parsePositiveNumberParam(searchParams.get('scale_id')) ??
+    (showFigureScaleFilter ? selectedGradeId : undefined);
+
   const updateSearchParams = useCallback(
     (updater: (nextParams: URLSearchParams) => void) => {
       const nextParams = new URLSearchParams(searchParams);
@@ -157,45 +160,48 @@ const useCollectionListFilters = ({
   );
 
   useEffect(() => {
-    const legacyCollectionTypeId = parsePositiveNumberParam(searchParams.get('collection_type_id'));
-    if (!legacyCollectionTypeId || collectionTypeOptions.length === 0) return;
-
-    const selected = collectionTypeOptions.find((option) => option.id === legacyCollectionTypeId);
-    updateSearchParams((nextParams) => {
-      if (selected) nextParams.set('collection', selected.name);
-      nextParams.delete('collection_type_id');
-    });
-  }, [collectionTypeOptions, searchParams, updateSearchParams]);
-
-  useEffect(() => {
-    if (!selectedGradeId) return;
-
-    const validOptionIds = showGunplaGradeFilter
-      ? gunplaGradeOptions.map((option) => option.id)
-      : [];
-
-    if (validOptionIds.includes(selectedGradeId)) return;
-
-    updateSearchParams((nextParams) => {
-      nextParams.delete('grade_id');
-      nextParams.delete('offset');
-    });
-  }, [gunplaGradeOptions, selectedGradeId, showGunplaGradeFilter, updateSearchParams]);
-
-  useEffect(() => {
-    if (!selectedFigureScaleId) return;
-
-    const validOptionIds = showFigureScaleFilter
-      ? figureScaleOptions.map((option) => option.id)
-      : [];
-
-    if (validOptionIds.includes(selectedFigureScaleId)) return;
-
-    updateSearchParams((nextParams) => {
-      nextParams.delete('scale_id');
-      nextParams.delete('offset');
-    });
-  }, [figureScaleOptions, selectedFigureScaleId, showFigureScaleFilter, updateSearchParams]);
+    if (!collectionTypeOptions.length) return;
+    const next = new URLSearchParams(searchParams);
+    if (next.has('collection_type_id')) {
+      if (selectedCollectionType) next.set('collection', selectedCollectionType.name);
+      next.delete('collection_type_id');
+    }
+    if (showFigureScaleFilter && selectedGradeId) {
+      if (!next.has('scale_id')) next.set('scale_id', String(selectedGradeId));
+      next.delete('grade_id');
+    }
+    if (
+      next.has('grade_id') &&
+      (!showGunplaGradeFilter ||
+        !gunplaGradeOptions.some((option) => option.id === selectedGradeId))
+    ) {
+      next.delete('grade_id');
+      next.delete('offset');
+    }
+    if (
+      next.has('scale_id') &&
+      (!showFigureScaleFilter ||
+        !figureScaleOptions.some((option) => option.id === selectedFigureScaleId))
+    ) {
+      next.delete('scale_id');
+      next.delete('offset');
+    }
+    if (next.toString() !== searchParams.toString()) {
+      navigate({ search: next.toString(), hash }, { replace: true });
+    }
+  }, [
+    collectionTypeOptions,
+    selectedCollectionType,
+    searchParams,
+    showFigureScaleFilter,
+    showGunplaGradeFilter,
+    selectedGradeId,
+    selectedFigureScaleId,
+    gunplaGradeOptions,
+    figureScaleOptions,
+    hash,
+    navigate,
+  ]);
 
   const query = useMemo<ICollectionFilterQuery>(() => {
     return {

@@ -41,7 +41,7 @@ const PicturesField = ({
           if (!disabled) onPicturesChange(event);
         }}
       />
-      <Text fontSize="sm" color="fg.muted">
+      <Text textStyle="metadata" color="fg.muted">
         {totalPictures > 0
           ? `${existingPicturesCount} existing + ${newPicturesCount} new image(s)`
           : 'No pictures selected'}

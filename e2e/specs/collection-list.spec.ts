@@ -30,6 +30,96 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test('Shelves, Classic and admin share the locally served Geist font', async ({ page }) => {
+  await page.route('**/collection?*', (route) =>
+    route.fulfill({ json: { data: { collections: [collection(1, 'First item')] } } }),
+  );
+  await page.route('**/collection/shelves*', (route) => route.fulfill({ json: { data: {} } }));
+  const fontResponse = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname.endsWith('geist-latin-wght-normal.woff2') ||
+      /\/geist-latin-wght-normal-[^/]+\.woff2$/.test(new URL(response.url()).pathname),
+  );
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto('/');
+  const homeTitle = page.getByRole('heading', { name: 'My Collection' });
+  await expect(homeTitle).toHaveCSS('font-size', '30px');
+  await expect(homeTitle).toHaveCSS('font-weight', '700');
+  const font = await fontResponse;
+  expect(font.ok()).toBe(true);
+  expect(new URL(font.url()).origin).toBe(new URL(page.url()).origin);
+  const geistLoaded = await page.evaluate(async () => {
+    const faces = await document.fonts.load('700 30px "Geist Variable"', 'My Collection');
+    return faces.some((face) => face.status === 'loaded');
+  });
+  expect(geistLoaded).toBe(true);
+
+  await page.goto('/classic');
+  const itemTitle = page.getByRole('heading', { name: 'First item' });
+  await expect(itemTitle).toHaveCSS('font-family', /Geist Variable/);
+  await expect(itemTitle).toHaveCSS('font-size', '16px');
+  await expect(itemTitle).toHaveCSS('font-weight', '600');
+
+  await page.goto('/admin/login');
+  const adminTitle = page.getByRole('heading', { name: 'Admin sign in' });
+  await expect(adminTitle).toHaveCSS('font-family', /Geist Variable/);
+  await expect(adminTitle).toHaveCSS('font-size', '24px');
+  await expect(adminTitle).toHaveCSS('font-weight', '600');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(adminTitle).toHaveCSS('font-size', '30px');
+});
+
+test('admin sign-in stays readable when Geist is unavailable', async ({ page }) => {
+  await page.route(/geist-.*\.woff2$/, (route) => route.abort());
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto('/admin/login');
+  const title = page.getByRole('heading', { name: 'Admin sign in' });
+  await expect(title).toBeVisible();
+  await expect(title).toHaveCSS('font-family', /system-ui/);
+  await expect(page.getByLabel('Password')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  const fontFailed = await page.evaluate(async () => {
+    const faces = await document.fonts.ready;
+    return Array.from(faces).some(
+      (face) => face.family.includes('Geist Variable') && face.status === 'error',
+    );
+  });
+  expect(fontFailed).toBe(true);
+});
+
+test('admin collection actions and table fit narrow viewports with Geist', async ({ page }) => {
+  const title = 'RX-78-2 Gundam first edition mechanical clear display model';
+  await page.addInitScript(() => {
+    const payload = btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 }));
+    document.cookie = `jwt=header.${payload}.signature; Path=/`;
+  });
+  await page.route('**/collection?*', (route) =>
+    route.fulfill({ json: { data: { collections: [collection(1, title)] } } }),
+  );
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto('/admin/collections');
+  const itemTitle = page.getByText(title, { exact: true });
+  await expect(itemTitle).toHaveCSS('font-weight', '600');
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const actions = [
+    page.getByRole('link', { name: 'Manage catalog' }),
+    page.getByRole('button', { name: 'Logout' }),
+    page.getByRole('link', { name: 'Add new' }),
+  ];
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    for (const action of actions) {
+      await expect(action).toBeVisible();
+      const bounds = (await action.boundingBox())!;
+      expect(bounds.width).toBeGreaterThanOrEqual(44);
+      expect(bounds.height).toBeGreaterThanOrEqual(44);
+      expect(bounds.x).toBeGreaterThanOrEqual(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+    }
+  }
+});
+
 test('uses page length as the current pagination fallback', async ({ page }) => {
   await page.route('**/collection?*', async (route) => {
     const url = new URL(route.request().url());
@@ -41,7 +131,7 @@ test('uses page length as the current pagination fallback', async ({ page }) => 
     });
   });
 
-  await page.goto('/');
+  await page.goto('/classic');
   await expect(page.getByText('First item')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
 });
@@ -51,7 +141,7 @@ test('persists filter changes in the URL', async ({ page }) => {
     await route.fulfill({ json: { data: { collections: [] } } });
   });
 
-  await page.goto('/');
+  await page.goto('/classic');
   await page.getByRole('tab', { name: 'Gunpla' }).click();
   await expect(page).toHaveURL(/collection=Gunpla/);
 });
@@ -81,7 +171,7 @@ for (const [width, columns] of [
       });
     });
 
-    await page.goto('/');
+    await page.goto('/classic');
     const summary = page.getByTestId('collection-statistics');
     const checkLayout = async () => {
       const layout = await summary.evaluate((section) => {
@@ -133,7 +223,7 @@ for (const [width, columns] of [
         },
       }),
     );
-    await page.goto('/');
+    await page.goto('/classic');
     const images = page.getByRole('img', { name: /^Item \d+ cover$/ });
     await expect(images).toHaveCount(20);
     await expect
@@ -151,5 +241,92 @@ for (const [width, columns] of [
           decoding: 'async',
         })),
       );
+  });
+}
+
+test('Classic detail returns to the filtered list or to Classic on direct entry', async ({
+  page,
+}) => {
+  const record = collection(1, 'First item');
+  await page.route('**/collection?*', (route) =>
+    route.fulfill({ json: { data: { collections: [record] } } }),
+  );
+  await page.route(/\/collection\/1$/, (route) => route.fulfill({ json: { data: record } }));
+  await page.goto('/classic?collection=Gunpla&sort=name');
+  await page.getByRole('link', { name: /First item/i }).click();
+  await page.getByRole('button', { name: 'Back to Collection' }).click();
+  await expect(page).toHaveURL(/\/classic\?collection=Gunpla&sort=name$/);
+  await page.goto('/collection/1/first-item');
+  await page.getByRole('button', { name: 'Back to Collection' }).click();
+  await expect(page).toHaveURL(/\/classic$/);
+});
+
+test('management forms require login', async ({ page }) => {
+  for (const path of ['/collection/new', '/collection/1/edit']) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/admin\/login$/);
+  }
+});
+
+test('Classic preserves list filters after a failed detail request', async ({ page }) => {
+  await page.route('**/collection?*', (route) =>
+    route.fulfill({ json: { data: { collections: [collection(1, 'First item')] } } }),
+  );
+  await page.route(/\/collection\/1$/, (route) => route.fulfill({ status: 503, json: {} }));
+  await page.goto('/classic?sort=name');
+  await page.getByRole('link', { name: /First item/i }).click();
+  await page.getByRole('button', { name: 'Back to Collection' }).click();
+  await expect(page).toHaveURL(/\/classic\?sort=name$/);
+});
+
+for (const [type, filterKey] of [
+  ['Gunpla', 'grade_id'],
+  ['Figure', 'scale_id'],
+]) {
+  test(`legacy ${type} bookmark keeps its filter, page and fragment as metadata loads`, async ({
+    page,
+  }) => {
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/collection/filter*', async (route) => {
+      await pending;
+      await route.fulfill({
+        json: {
+          data: {
+            collection_types: [{ id: 1, name: type }],
+            gunpla_grades: [{ id: 3, short_name: 'HG' }],
+            figures_scales: [{ id: 3, name: '1/8' }],
+            release_types: [],
+          },
+        },
+      });
+    });
+    await page.route('**/collection?*', (route) =>
+      route.fulfill({
+        json: { data: { collections: [collection(21, 'Page two item')], total_count: 90 } },
+      }),
+    );
+    await page.goto('/?collection_type_id=1&grade_id=3&offset=20#saved', {
+      waitUntil: 'domcontentloaded',
+    });
+    try {
+      await expect(page).toHaveURL(/\/classic\?collection_type_id=1&grade_id=3&offset=20#saved$/);
+    } finally {
+      release();
+    }
+    await expect
+      .poll(() => {
+        const url = new URL(page.url());
+        return [
+          url.pathname,
+          url.searchParams.get('collection'),
+          url.searchParams.get(filterKey),
+          url.searchParams.get('offset'),
+          url.hash,
+        ];
+      })
+      .toEqual(['/classic', type, '3', '20', '#saved']);
   });
 }

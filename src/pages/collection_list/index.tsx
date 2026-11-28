@@ -113,7 +113,7 @@ const CollectionList = () => {
   const pageTitle = 'Hobby Collection Showcase';
   const pageDescription =
     'Explore my personal collection of model kits, custom builds, and hobby projects.';
-  const pageUrl = 'https://hobby.iotatfan.com/';
+  const pageUrl = 'https://hobby.iotatfan.com/classic';
 
   return (
     <>
@@ -227,7 +227,7 @@ const CollectionList = () => {
                 <Button size="sm" variant="outline" disabled={!canGoPrev} onClick={goPrevPage}>
                   Previous
                 </Button>
-                <Text fontSize="sm">Page {currentPage}</Text>
+                <Text textStyle="metadata">Page {currentPage}</Text>
                 <Button size="sm" variant="outline" disabled={!canGoNext} onClick={goNextPage}>
                   Next
                 </Button>
@@ -237,7 +237,7 @@ const CollectionList = () => {
         </Box>
       </Flex>
 
-      <ViewToggleButton to="/shelves" label="Switch to Shelves View" icon={FlaskConical} />
+      <ViewToggleButton to="/" label="Switch to Shelves View" icon={FlaskConical} />
     </>
   );
 };

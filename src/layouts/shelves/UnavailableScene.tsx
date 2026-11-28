@@ -1,6 +1,7 @@
 import ShelfPageContainer from '@/layouts/shelves/ShelfPageContainer';
 import { useLayoutEffect, useRef } from 'react';
 import { Link, Text } from '@chakra-ui/react';
+import { canReturn, type ShelfNavigation } from '@/pages/collection_shelf/helpers/navigation';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { useShelfLocation, useShelfSceneReady } from '@/layouts/shelves/scene';
 
@@ -15,10 +16,11 @@ export default function UnavailableScene() {
   }, [active]);
   const location = useShelfLocation();
   const navigate = useNavigate();
-  const fallback = location.pathname === '/shelves' ? '/' : '/shelves';
+  const origin = (location.state as ShelfNavigation | null)?.origin;
+  const fallback = location.pathname === '/' ? '/classic' : '/';
   return (
     <ShelfPageContainer data-scene-error="" py={8} minH="100dvh">
-      <Text ref={heading} as="h1" tabIndex={-1} fontSize="2xl">
+      <Text ref={heading} as="h1" tabIndex={-1} textStyle="pageTitle">
         This view could not be opened.
       </Text>
       <Text mt={3}>Please return and try again.</Text>
@@ -26,15 +28,15 @@ export default function UnavailableScene() {
         <RouterLink
           to={fallback}
           onClick={(event) => {
-            if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+            if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
               return;
-            if (window.history.state?.idx > 0) {
+            if (origin?.path === fallback && canReturn(origin)) {
               event.preventDefault();
               navigate(-1);
             }
           }}
         >
-          Back to {fallback === '/' ? 'collection' : 'shelves'}
+          Back to {fallback === '/classic' ? 'collection' : 'shelves'}
         </RouterLink>
       </Link>
     </ShelfPageContainer>

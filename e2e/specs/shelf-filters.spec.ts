@@ -161,7 +161,7 @@ test('filters the complete category, combines fields and restores selections aft
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const requests = await setup(page);
-  await page.goto('/shelves/');
+  await page.goto('/');
   await settled(page);
   await active(page)
     .getByRole('link', { name: /View all \d+ Gunpla items/ })
@@ -222,7 +222,7 @@ for (const category of Object.keys(keys) as Category[]) {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await setup(page);
-    await page.goto(`/shelves/category/${category}`);
+    await page.goto(`/shelf/${category}`);
     await settled(page);
     const toggle = active(page).getByRole('button', { name: 'Filters', exact: true });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -290,7 +290,7 @@ test('regroups across rows, keeps ledges anchored, and clears interrupted exit l
       await gate;
     }
   });
-  await page.goto('/shelves/category/gunpla');
+  await page.goto('/shelf/gunpla');
   await settled(page);
   await expect(active(page).getByRole('button', { name: 'HG', exact: true })).toBeEnabled();
   await active(page).getByRole('button', { name: 'RG', exact: true }).click();
@@ -324,7 +324,7 @@ test('regroups across rows, keeps ledges anchored, and clears interrupted exit l
 
 test('moves surviving boxes between rows in server order', async ({ page }) => {
   await setup(page);
-  await page.goto('/shelves/category/gunpla');
+  await page.goto('/shelf/gunpla');
   await settled(page);
   const survivor = active(page).locator('[data-filter-item="7"]');
   const before = await survivor.boundingBox();
@@ -360,7 +360,7 @@ test('latest selection wins when an older request finishes late', async ({ page 
     }
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/shelves/category/gunpla');
+  await page.goto('/shelf/gunpla');
   await settled(page);
   await active(page).getByRole('button', { name: 'RG', exact: true }).click();
   await started;
@@ -386,7 +386,7 @@ test('metadata failure is retryable and controls have keyboard focus', async ({ 
     }
     return route.fallback();
   });
-  await page.goto('/shelves/category/figure');
+  await page.goto('/shelf/figure');
   await settled(page);
   await expect(active(page).getByText('Could not load filters.')).toBeVisible();
   await active(page).getByRole('button', { name: 'Reload filters' }).click();
@@ -409,7 +409,7 @@ for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await setup(page);
-    await page.goto('/shelves/category/figure');
+    await page.goto('/shelf/figure');
     await settled(page);
     if (width < 768)
       await active(page).getByRole('button', { name: 'Filters', exact: true }).click();

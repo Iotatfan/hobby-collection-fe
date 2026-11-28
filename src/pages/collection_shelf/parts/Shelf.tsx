@@ -60,13 +60,7 @@ const Shelf = ({
         >
           <Flex align="center" gap={3} minW={0}>
             <Icon as={icon} boxSize={{ base: 6, md: 7 }} color={accent} flexShrink={0} />
-            <Text
-              as="h2"
-              color="white"
-              fontSize={{ base: 'xl', md: '2xl' }}
-              fontWeight="bold"
-              overflowWrap="anywhere"
-            >
+            <Text as="h2" color="white" textStyle="sectionTitle" overflowWrap="anywhere">
               {displayName}
             </Text>
             <Badge
@@ -77,7 +71,7 @@ const Shelf = ({
               borderRadius="md"
               px={3}
               py={1}
-              fontSize="sm"
+              textStyle="metadata"
               flexShrink={0}
             >
               {shelf.count}
@@ -104,11 +98,11 @@ const Shelf = ({
               _hover={{ color: 'white', textDecoration: 'none' }}
             >
               <RouterLink
-                onMouseEnter={() => warmShelfRoute(`/shelves/category/${slug}`)}
-                onFocus={() => warmShelfRoute(`/shelves/category/${slug}`)}
+                onMouseEnter={() => warmShelfRoute(`/shelf/${slug}`)}
+                onFocus={() => warmShelfRoute(`/shelf/${slug}`)}
                 data-shelf-anchor={`category-${slug}`}
                 aria-label={`View all ${shelf.count} ${displayName} items`}
-                to={`/shelves/category/${slug}`}
+                to={`/shelf/${slug}`}
                 onClick={(event) => {
                   if (
                     event.button ||
@@ -120,7 +114,7 @@ const Shelf = ({
                     return;
                   event.preventDefault();
                   const state = captureSource(location, event.currentTarget, 'shelves');
-                  navigate(`/shelves/category/${slug}`, {
+                  navigate(`/shelf/${slug}`, {
                     state: { ...state, preview: { category: slug, shelf } },
                   });
                 }}

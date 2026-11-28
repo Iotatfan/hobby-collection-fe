@@ -43,8 +43,7 @@ export function paintedCoverBounds(
   };
 }
 export function captureCover(source: HTMLElement, from: string, to: string): CoverMotion | null {
-  const detail =
-    to.match(/^\/shelves\/collection\/(\d+)/) || from.match(/^\/shelves\/collection\/(\d+)/);
+  const detail = to.match(/^\/item\/(\d+)/) || from.match(/^\/item\/(\d+)/);
   if (!detail) return null;
   const key = `cover-${detail[1]}`;
   const gallery = source.querySelector<HTMLElement>(`[data-gallery-item="${detail[1]}"]`);

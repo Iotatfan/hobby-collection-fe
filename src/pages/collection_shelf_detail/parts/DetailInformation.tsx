@@ -76,13 +76,7 @@ export default function DetailInformation({
           )}
         </HStack>
       )}
-      <Text
-        as="h1"
-        tabIndex={-1}
-        fontSize={{ base: '2xl', lg: '4xl' }}
-        fontWeight="bold"
-        lineHeight="shorter"
-      >
+      <Text as="h1" tabIndex={-1} textStyle="pageTitle">
         {collection.title}
       </Text>
       <MotionBox
@@ -101,9 +95,8 @@ export default function DetailInformation({
             >
               <Text
                 ref={description}
-                fontSize={{ base: 'md', lg: 'lg' }}
+                textStyle="body"
                 color="whiteAlpha.900"
-                lineHeight="relaxed"
                 whiteSpace="pre-wrap"
                 overflowWrap="anywhere"
                 lineClamp={expanded ? 'none' : { base: 4, lg: 6 }}
@@ -139,10 +132,10 @@ export default function DetailInformation({
             .filter(([, value]) => value)
             .map(([label, value]) => (
               <Box key={label} display="contents">
-                <Text fontSize={{ base: 'sm', lg: 'md' }} color="shelves.muted">
+                <Text textStyle="metadata" color="shelves.muted">
                   {label}
                 </Text>
-                <Text fontSize={{ base: 'sm', lg: 'md' }} overflowWrap="anywhere">
+                <Text textStyle="metadata" overflowWrap="anywhere">
                   {value}
                 </Text>
               </Box>
@@ -153,11 +146,11 @@ export default function DetailInformation({
         ) : null}
         {addons.length > 0 && (
           <Box mb={6} w="full">
-            <Text fontSize={{ base: 'sm', lg: 'md' }} color="shelves.muted" mb={1}>
+            <Text textStyle="metadata" color="shelves.muted" mb={1}>
               Addons
             </Text>
             {addons.map((addon) => (
-              <Text key={addon} fontSize={{ base: 'md', lg: 'lg' }} lineHeight="relaxed">
+              <Text key={addon} textStyle="body">
                 {addon}
               </Text>
             ))}
@@ -171,7 +164,7 @@ export default function DetailInformation({
             Array.isArray(tags) &&
             tags.length > 0 && (
               <Box key={String(label)} mb={6} w="full">
-                <Text fontSize={{ base: 'sm', lg: 'md' }} color="shelves.muted" mb={2}>
+                <Text textStyle="metadata" color="shelves.muted" mb={2}>
                   {String(label)}
                 </Text>
                 <Flex wrap="wrap" gap={2}>

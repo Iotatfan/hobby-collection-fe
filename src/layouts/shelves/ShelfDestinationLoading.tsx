@@ -19,7 +19,7 @@ import Shelf from '@/pages/collection_shelf/parts/Shelf';
 
 export function DetailLoading({ error, retry }: { error?: string; retry?: () => void }) {
   const location = useShelfLocation();
-  const id = Number(location.pathname.split('/')[3]);
+  const id = Number(location.pathname.split('/')[2]);
   const candidate = (location.state as ShelfNavigation | null)?.preview?.item;
   const preview = candidate?.id === id ? candidate : undefined;
   const reduced = useReducedMotion();
@@ -68,13 +68,7 @@ export function DetailLoading({ error, retry }: { error?: string; retry?: () => 
         information={
           <>
             <Skeleton aria-hidden="true" w="76px" h="28px" animation={animation} />
-            <Text
-              as="h1"
-              tabIndex={-1}
-              fontSize={{ base: '2xl', lg: '3xl' }}
-              fontWeight="bold"
-              lineHeight="shorter"
-            >
+            <Text as="h1" tabIndex={-1} textStyle="pageTitle">
               {preview?.title || 'Collection detail'}
             </Text>
             {error ? (
@@ -111,7 +105,7 @@ export function DetailLoading({ error, retry }: { error?: string; retry?: () => 
 
 export default function ShelfDestinationLoading() {
   const location = useShelfLocation();
-  if (location.pathname.startsWith('/shelves/collection/')) return <DetailLoading />;
+  if (location.pathname.startsWith('/item/')) return <DetailLoading />;
   return <OverviewLoading />;
 }
 function OverviewLoading() {
@@ -132,7 +126,7 @@ function OverviewLoading() {
       aria-busy="true"
     >
       <Box>
-        <Text as="h1" tabIndex={-1} fontSize={{ base: '3xl', md: '4xl' }} fontWeight="bold">
+        <Text as="h1" tabIndex={-1} textStyle="homeTitle">
           My Collection
         </Text>
         <StatisticsSection variant="dark" />

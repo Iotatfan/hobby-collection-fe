@@ -9,9 +9,7 @@ const Header = () => {
           <VStack align={'start'}>
             <Link asChild color="white" _hover={{ textDecoration: 'none' }}>
               <RouterLink to="/" aria-label="Go to Hobby Collection home page">
-                <Text fontWeight="bold" fontSize={24}>
-                  Hobby Collection
-                </Text>
+                <Text textStyle="sectionTitle">Hobby Collection</Text>
               </RouterLink>
             </Link>
           </VStack>

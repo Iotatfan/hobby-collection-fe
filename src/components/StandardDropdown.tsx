@@ -108,7 +108,7 @@ const StandardDropdown = ({
             )}
             <Box maxH={searchable ? '14rem' : '18rem'} overflowY="auto">
               {visibleOptions.length === 0 ? (
-                <Text fontSize="sm" color="fg.muted" px={2} py={1}>
+                <Text textStyle="metadata" color="fg.muted" px={2} py={1}>
                   {searchable && normalizedSearch ? 'No matching options found.' : emptyText}
                 </Text>
               ) : (

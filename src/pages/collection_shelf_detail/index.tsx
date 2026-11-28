@@ -14,7 +14,7 @@ import { GalleryHero, GalleryThumbnails } from '@/pages/collection_shelf_detail/
 
 export default function CollectionShelfDetail() {
   const location = useShelfLocation();
-  const [, , , id, title] = location.pathname.split('/');
+  const [, , id, title] = location.pathname.split('/');
   const navigate = useNavigate();
   const { collection, error, retry, images, index, setIndex, direction, imageChange } =
     useShelfDetail(id);
@@ -24,11 +24,18 @@ export default function CollectionShelfDetail() {
   useShelfDetailTitle(collection?.title);
   useEffect(() => {
     if (!active || !collection || !title || title === slugify(collection.title)) return;
-    navigate(`/shelves/collection/${collection.id}/${slugify(collection.title)}`, {
-      replace: true,
-      state: location.state,
-    });
-  }, [active, collection, title, navigate, location.state]);
+    navigate(
+      {
+        pathname: `/item/${collection.id}/${slugify(collection.title)}`,
+        search: location.search,
+        hash: location.hash,
+      },
+      {
+        replace: true,
+        state: location.state,
+      },
+    );
+  }, [active, collection, title, navigate, location.search, location.hash, location.state]);
   if (!collection) return <DetailLoading error={error} retry={retry} />;
   const category = typeCategory(collection.type?.name);
   const gallery = {

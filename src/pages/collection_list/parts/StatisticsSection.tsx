@@ -66,7 +66,7 @@ const StatisticsSection = ({ variant = 'light' }: StatisticsSectionProps) => {
                   <Stat.ValueText>{value ?? 0}</Stat.ValueText>
                   <Stat.Label
                     color={isDark ? 'shelves.muted' : undefined}
-                    fontSize="sm"
+                    textStyle="metadata"
                     whiteSpace="normal"
                     overflowWrap={isDark ? undefined : 'anywhere'}
                   >

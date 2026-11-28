@@ -12,7 +12,7 @@ export const ShelfOverview = () => createElement(OverviewPage);
 export const ShelfCategoryPage = () => createElement(CategoryPage);
 export const ShelfDetailPage = () => createElement(DetailPage);
 export function resetShelfRoute(path: string) {
-  if (path.startsWith('/shelves/category/')) CategoryPage = lazy(loadShelfCategory);
-  else if (path.startsWith('/shelves/collection/')) DetailPage = lazy(loadShelfDetail);
+  if (path.startsWith('/shelf/')) CategoryPage = lazy(loadShelfCategory);
+  else if (path.startsWith('/item/')) DetailPage = lazy(loadShelfDetail);
   else OverviewPage = lazy(loadShelfOverview);
 }

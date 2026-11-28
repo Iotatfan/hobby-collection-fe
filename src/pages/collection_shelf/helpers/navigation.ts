@@ -63,8 +63,7 @@ export interface ShelfNavigation {
 export const validOrigin = (origin?: ShelfOrigin): origin is ShelfOrigin =>
   Boolean(
     origin &&
-    (origin.path === '/shelves' ||
-      /^\/shelves\/category\/(gunpla|figure|other-model-kit)$/.test(origin.path)) &&
+    (origin.path === '/' || /^\/shelf\/(gunpla|figure|other-model-kit)$/.test(origin.path)) &&
     typeof origin.key === 'string',
   );
 /** Scroll restoration targets resting layout, not a temporary entrance translation. */

@@ -127,8 +127,8 @@ const AdminCatalog = () => {
       <Box maxW="48rem" mx="auto" px={{ base: 4, md: 6, lg: 8 }} py={8}>
         <Flex align="center" justify="space-between" gap={4} wrap="wrap" mb={6}>
           <Box>
-            <Heading size="lg">Manage catalog</Heading>
-            <Text color="fg.muted" mt={1}>
+            <Heading textStyle="pageTitle">Manage catalog</Heading>
+            <Text color="fg.muted" textStyle="body" mt={1}>
               Add collection types and related catalog data.
             </Text>
           </Box>

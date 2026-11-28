@@ -1,11 +1,13 @@
 import { lazy, FC } from 'react';
 
+import LegacyShelfRedirect from './LegacyShelfRedirect';
+
 const PublicRouter = lazy(() => import('@/router/middleware/publicRouter'));
 const ProtectedRoute = lazy(() => import('@/router/middleware/protectedRoute'));
 const CollectionList = lazy(() => import('@/pages/collection_list'));
 const CollectionDetail = lazy(() => import('@/pages/collection_detail'));
 const CollectionForm = lazy(() => import('@/pages/collection_form'));
-const ShelvesWorkspace = lazy(() => import('@/layouts/shelves'));
+import ShelvesEntry from './ShelvesEntry';
 import {
   ShelfOverview as CollectionShelf,
   ShelfCategoryPage as CollectionShelfCategory,
@@ -40,30 +42,39 @@ export const routes: IRoute[] = [
         },
       },
       {
-        name: 'collection-list',
-        path: '/',
+        name: 'classic-list',
+        path: '/classic',
         component: CollectionList,
-        handle: {
-          showHeader: true,
-        },
+        handle: { showHeader: true },
       },
       {
         name: 'shelves-workspace',
-        path: '/shelves',
-        component: ShelvesWorkspace,
+        path: '/',
+        component: ShelvesEntry,
         children: [
-          { name: 'collection-shelf', path: '/shelves', component: CollectionShelf },
+          { name: 'collection-shelf', path: '/', component: CollectionShelf },
           {
             name: 'shelf-category',
-            path: '/shelves/category/:categorySlug',
+            path: '/shelf/:categorySlug',
             component: CollectionShelfCategory,
           },
           {
             name: 'shelf-detail',
-            path: '/shelves/collection/:id/:title?',
+            path: '/item/:id/:title?',
             component: CollectionShelfDetail,
           },
         ],
+      },
+      { name: 'legacy-shelves', path: '/shelves', component: LegacyShelfRedirect },
+      {
+        name: 'legacy-shelf-category',
+        path: '/shelves/category/:categorySlug',
+        component: LegacyShelfRedirect,
+      },
+      {
+        name: 'legacy-shelf-item',
+        path: '/shelves/collection/:id/:title?',
+        component: LegacyShelfRedirect,
       },
       {
         name: 'collection-detail',
