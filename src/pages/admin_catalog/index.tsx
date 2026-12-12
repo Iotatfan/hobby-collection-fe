@@ -3,7 +3,6 @@ import {
   Button,
   chakra,
   Field,
-  Flex,
   Heading,
   Input,
   Spinner,
@@ -13,13 +12,13 @@ import {
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { Link as RouterLink } from 'react-router-dom';
 import collectionServices, {
   type ICreateGradeRequest,
   type ICreateMetadataTagRequest,
   type ICreateNamedCatalogRequest,
 } from '@/services/content/collectionServices';
 import StandardDropdown from '@/components/StandardDropdown';
+import PageBack from '@/components/PageBack';
 import type { ICollectionTypeItem } from '@/libs/collection/collection';
 
 const CATALOG_OPTIONS = [
@@ -124,18 +123,14 @@ const AdminCatalog = () => {
       <Helmet>
         <title>Manage Catalog | Hobby Collection</title>
       </Helmet>
-      <Box maxW="48rem" mx="auto" px={{ base: 4, md: 6, lg: 8 }} py={8}>
-        <Flex align="center" justify="space-between" gap={4} wrap="wrap" mb={6}>
-          <Box>
-            <Heading textStyle="pageTitle">Manage catalog</Heading>
-            <Text color="fg.muted" textStyle="body" mt={1}>
-              Add collection types and related catalog data.
-            </Text>
-          </Box>
-          <Button asChild variant="outline">
-            <RouterLink to="/admin/collections">Back to collections</RouterLink>
-          </Button>
-        </Flex>
+      <Box maxW="48rem" mx="auto" px={{ base: 4, md: 6, lg: 8 }} pt={6} pb={8}>
+        <PageBack label="Back to collections" link={{ to: '/admin/collections' }} />
+        <Box mb={6}>
+          <Heading textStyle="pageTitle">Manage catalog</Heading>
+          <Text color="fg.muted" textStyle="body" mt={1}>
+            Add collection types and related catalog data.
+          </Text>
+        </Box>
 
         <chakra.form
           onSubmit={handleSubmit}

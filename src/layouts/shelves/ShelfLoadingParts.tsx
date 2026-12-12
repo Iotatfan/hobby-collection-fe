@@ -1,50 +1,6 @@
 import { shelfColumns, shelfCaptionHeight } from '@/pages/collection_shelf/helpers/categories';
-import { Box, Grid, Link, Skeleton, useBreakpointValue } from '@chakra-ui/react';
-import { ArrowLeft } from 'lucide-react';
+import { Box, Grid, Skeleton, useBreakpointValue } from '@chakra-ui/react';
 import { useReducedMotion } from 'framer-motion';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
-import { useShelfLocation } from '@/layouts/shelves/scene';
-import {
-  canReturn,
-  validOrigin,
-  type ShelfNavigation,
-} from '@/pages/collection_shelf/helpers/navigation';
-export function LoadingBackLink({ compact = false }: { compact?: boolean }) {
-  const location = useShelfLocation();
-  const navigate = useNavigate();
-  const origin = (location.state as ShelfNavigation | null)?.origin;
-  const destination = validOrigin(origin) ? origin.path : '/';
-  return (
-    <Link
-      focusRing="none"
-      focusVisibleRing="outside"
-      asChild
-      color="shelves.link"
-      mb={compact ? 3 : 6}
-      alignSelf="flex-start"
-      px={compact ? 2 : 0}
-      py={compact ? 1 : 0}
-      textStyle="controlLabel"
-      minH="44px"
-      _hover={compact ? { bg: 'whiteAlpha.100', textDecoration: 'none' } : undefined}
-    >
-      <RouterLink
-        data-shelf-back=""
-        to={destination}
-        onClick={(event) => {
-          if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-            return;
-          if (canReturn(origin)) {
-            event.preventDefault();
-            navigate(-1);
-          }
-        }}
-      >
-        <ArrowLeft size={18} /> Back to {validOrigin(origin) ? origin.label : 'shelves'}
-      </RouterLink>
-    </Link>
-  );
-}
 
 export function ShelfSkeletonRows({
   count = 12,

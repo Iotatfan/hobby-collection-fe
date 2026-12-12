@@ -156,6 +156,21 @@ async function choose(page: Page, field: string, value: string) {
   await page.getByRole('menuitemradio', { name: value, exact: true }).click();
 }
 
+async function expectTruncatedSeries(page: Page) {
+  const trigger = active(page).getByRole('button', { name: 'Series', exact: true });
+  const label = trigger.getByText(series[1].name, { exact: false });
+  await expect(label).toHaveCSS('white-space', 'nowrap');
+  await expect(label).toHaveCSS('text-overflow', 'ellipsis');
+  await expect(label).toHaveAttribute('title', series[1].name);
+  expect(await label.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  expect(
+    await trigger.evaluate((element) => element.parentElement!.getBoundingClientRect().width),
+  ).toBeLessThanOrEqual(288);
+  await expect(
+    active(page).getByRole('button', { name: 'Clear Series filter', exact: true }),
+  ).toBeVisible();
+}
+
 test('filters the complete category, combines fields and restores selections after detail and category navigation', async ({
   page,
 }) => {
@@ -197,14 +212,43 @@ test('filters the complete category, combines fields and restores selections aft
   await active(page).getByRole('link', { name: 'Gunpla', exact: true }).click();
   await settled(page);
   await expect(active(page).getByText('1 of 18 items', { exact: true })).toBeVisible();
-  await active(page).getByRole('button', { name: 'Remove Series: Universal Century' }).click();
+  const seriesTrigger = active(page).getByRole('button', { name: 'Series', exact: true });
+  const clearSeries = active(page).getByRole('button', {
+    name: 'Clear Series filter',
+    exact: true,
+  });
+  const clearAll = active(page).getByRole('button', { name: 'Clear all', exact: true });
+  await seriesTrigger.click();
+  await expect(page.getByRole('menuitemradio', { name: 'Universal Century' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await page.getByRole('menuitemradio', { name: series[1].name, exact: true }).click();
+  await expect(active(page).getByRole('link', { name: 'Gunpla 18', exact: true })).toBeVisible();
+  await expect(seriesTrigger).toHaveAccessibleDescription(series[1].name);
+  await expectTruncatedSeries(page);
+  await expect(active(page).getByRole('button', { name: /^Remove Series:/ })).toHaveCount(0);
+  await expect(clearSeries).toHaveCSS('min-width', '44px');
+  await expect(clearSeries).toHaveCSS('min-height', '44px');
+  await seriesTrigger.focus();
+  await page.keyboard.press('Tab');
+  await expect(clearSeries).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(seriesTrigger).toBeFocused();
+  await expect(page.getByRole('menu')).toBeHidden();
   await expect(active(page).getByText('2 of 18 items', { exact: true })).toBeVisible();
-  await active(page).getByRole('button', { name: 'Clear all', exact: true }).click();
+  const seriesBounds = await seriesTrigger.boundingBox();
+  const clearAllBounds = await clearAll.boundingBox();
+  expect(clearAllBounds!.x).toBeGreaterThanOrEqual(seriesBounds!.x + seriesBounds!.width);
+  expect(Math.abs(clearAllBounds!.y - seriesBounds!.y)).toBeLessThan(2);
+  await clearAll.click();
   await expect(active(page).getByText('18 items', { exact: true })).toBeVisible();
-  await expect(active(page).getByRole('button', { name: 'Clear all', exact: true })).toHaveCount(0);
+  await expect(clearAll).toHaveCount(0);
   await active(page).getByRole('button', { name: 'Load more' }).click();
   await expect(active(page).locator('[data-filter-item]')).toHaveCount(18);
-  await choose(page, 'Additional grades', 'PG');
+  await active(page).getByRole('button', { name: 'Additional grades', exact: true }).click();
+  await expect(page.getByRole('menuitemradio', { name: 'All', exact: true })).toHaveCount(0);
+  await page.getByRole('menuitemradio', { name: 'PG', exact: true }).click();
   await expect(active(page).getByText('1 of 18 items', { exact: true })).toBeVisible();
   await choose(page, 'Release Type', 'Premium Bandai');
   await expect(
@@ -224,7 +268,8 @@ for (const category of Object.keys(keys) as Category[]) {
     await setup(page);
     await page.goto(`/shelf/${category}`);
     await settled(page);
-    const toggle = active(page).getByRole('button', { name: 'Filters', exact: true });
+    const toggle = active(page).getByRole('button', { name: /^Filters(?: \(\d+\))?$/ });
+    const clearAll = active(page).getByRole('button', { name: 'Clear all', exact: true });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(active(page).getByRole('button', { name: 'Series', exact: true })).toBeHidden();
     if (category === 'gunpla')
@@ -240,9 +285,8 @@ for (const category of Object.keys(keys) as Category[]) {
       await choose(page, 'Brand', 'Maker A');
     }
     await choose(page, 'Series', series[1].name);
-    await expect(
-      active(page).getByRole('button', { name: `Remove Series: ${series[1].name}` }),
-    ).toBeVisible();
+    const clearSeries = active(page).getByRole('button', { name: 'Clear Series filter' });
+    await expectTruncatedSeries(page);
     await expect(
       active(page).getByText(category === 'gunpla' ? '9 of 18 items' : '0 of 4 items', {
         exact: true,
@@ -271,10 +315,75 @@ for (const category of Object.keys(keys) as Category[]) {
     );
     await toggle.click();
     await expect(active(page).getByRole('button', { name: 'Series', exact: true })).toBeHidden();
+    await expect(clearSeries).toBeHidden();
+    await expect(toggle).toHaveAccessibleName(
+      category === 'gunpla' ? 'Filters (1)' : 'Filters (3)',
+    );
+    const toggleBounds = await toggle.boundingBox();
+    const clearAllBounds = await clearAll.boundingBox();
+    expect(clearAllBounds!.x).toBeGreaterThanOrEqual(toggleBounds!.x + toggleBounds!.width);
+    expect(Math.abs(clearAllBounds!.y - toggleBounds!.y)).toBeLessThan(2);
     await expect(active(page).getByRole('status').first()).toBeVisible();
     await expect(active(page).locator('[data-filter-exit]')).toHaveCount(0);
+    await clearAll.click();
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAccessibleName('Filters');
+    await expect(clearAll).toHaveCount(0);
   });
 }
+
+test('restored filters can be cleared during metadata loading and after an option is removed', async ({
+  page,
+}) => {
+  await setup(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    sessionStorage.setItem(
+      'shelves:filters:gunpla',
+      JSON.stringify({ grade_id: 99, series_id: 1 }),
+    );
+  });
+  let releaseMetadata = () => {};
+  const metadata = new Promise<void>((resolve) => {
+    releaseMetadata = resolve;
+  });
+  await page.route('**/collection/filter*', async (route) => {
+    await metadata;
+    return route.fulfill({
+      json: {
+        data: {
+          category: 'gunpla',
+          total_count: 18,
+          grades: grades.slice(0, 3),
+          release_types: releases,
+          scales: [],
+          manufacturers: [],
+          series,
+        },
+      },
+    });
+  });
+  await page.goto('/shelf/gunpla');
+  await settled(page);
+  const toolbar = active(page).getByRole('group', { name: 'Shelf filters' });
+  const additionalGrades = toolbar.getByRole('button', { name: 'Additional grades', exact: true });
+  const clearSeries = toolbar.getByRole('button', { name: 'Clear Series filter' });
+  await expect(toolbar.getByRole('button', { name: 'Series', exact: true })).toBeDisabled();
+  await clearSeries.click();
+  await expect(clearSeries).toHaveCount(0);
+  await expect(toolbar).toBeFocused();
+  releaseMetadata();
+  await expect(additionalGrades).toHaveAccessibleDescription('Unavailable option');
+  await expect(additionalGrades).toBeDisabled();
+  await toolbar.getByRole('button', { name: 'Clear Additional grades filter' }).click();
+  await expect(toolbar).toBeFocused();
+  await expect(additionalGrades).toHaveCount(0);
+  await expect(toolbar.getByRole('button', { name: 'All', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(toolbar.getByRole('status')).toHaveText('18 items');
+});
 
 test('regroups across rows, keeps ledges anchored, and clears interrupted exit layers', async ({
   page,
@@ -400,7 +509,7 @@ test('metadata failure is retryable and controls have keyboard focus', async ({ 
   await expect(scale).toBeFocused();
 });
 
-for (const width of [1280, 375]) {
+for (const width of [1280, 820, 375]) {
   test(`dropdown options remain readable in every interaction state at ${width}px`, async ({
     page,
   }) => {
@@ -423,6 +532,7 @@ for (const width of [1280, 375]) {
     await option.hover();
     await expect(option).toHaveAttribute('data-highlighted', '');
     await expect(option).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect(option).toHaveCSS('border-inline-start-width', '0px');
     await page.getByRole('menu').press('Home');
     const all = page.getByRole('menuitemradio', { name: 'All', exact: true });
     await expect(all).toHaveAttribute('data-highlighted', '');
@@ -432,6 +542,7 @@ for (const width of [1280, 375]) {
     await scale.click();
     await expect(option).toHaveAttribute('aria-checked', 'true');
     await expect(option).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect(option).toHaveCSS('border-inline-start-width', '0px');
     const indicator = option.locator('[data-part="item-indicator"]');
     await expect(indicator).toBeVisible();
     await expect(indicator).toHaveCSS('color', 'rgb(255, 255, 255)');
@@ -446,6 +557,9 @@ for (const width of [1280, 375]) {
       })
       .toBeCloseTo(8, 0);
     await page.screenshot({ path: test.info().outputPath('dropdown-contrast.png') });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
     expect(errors).toEqual([]);
   });
 }

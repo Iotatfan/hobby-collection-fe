@@ -1,4 +1,4 @@
-import { LoadingBackLink, ShelfSkeletonRows } from '@/layouts/shelves/ShelfLoadingParts';
+import { ShelfSkeletonRows } from '@/layouts/shelves/ShelfLoadingParts';
 import { Box, Button, Flex, Image, Skeleton, Text } from '@chakra-ui/react';
 import { Clock } from 'lucide-react';
 import StatisticsSection from '@/pages/collection_list/parts/StatisticsSection';
@@ -9,11 +9,10 @@ import {
   useLoadingFocusHandoff,
   type ShelfNavigation,
 } from '@/pages/collection_shelf/helpers/navigation';
-import { categories, isCategory, typeCategory } from '@/pages/collection_shelf/helpers/categories';
+import { categories, isCategory } from '@/pages/collection_shelf/helpers/categories';
 import { getCachedCollectionShelves } from '@/utils/collectionCaches';
 import { cloudinarySizes } from '@/utils/cloudinary';
 import ShelfPageContainer from '@/layouts/shelves/ShelfPageContainer';
-import ShelfBreadcrumbs from '@/layouts/shelves/ShelfBreadcrumbs';
 import ShelfDetailLayout from '@/layouts/shelves/ShelfDetailLayout';
 import Shelf from '@/pages/collection_shelf/parts/Shelf';
 
@@ -31,13 +30,6 @@ export function DetailLoading({ error, retry }: { error?: string; retry?: () => 
     <Box ref={focusRoot} data-destination-loading="detail" aria-busy={!error}>
       <ShelfDetailLayout
         itemId={String(id)}
-        breadcrumb={
-          <ShelfBreadcrumbs
-            category={typeCategory(preview?.type?.name)}
-            title={preview?.title || 'Collection detail'}
-          />
-        }
-        back={<LoadingBackLink compact />}
         hero={
           preview?.cover ? (
             <Image

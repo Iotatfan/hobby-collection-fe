@@ -1,31 +1,29 @@
 ﻿import { Flex } from '@chakra-ui/react';
 import ShelfPageContainer from '@/layouts/shelves/ShelfPageContainer';
 import ScenePart from '@/layouts/shelves/ScenePart';
+import ShelfBackLink from '@/layouts/shelves/ShelfBackLink';
 import type { ReactNode } from 'react';
 
 interface Props {
-  back: ReactNode;
   hero: ReactNode;
   thumbnails: ReactNode;
   information: ReactNode;
   itemId: string;
   coverSelected?: boolean;
-  breadcrumb?: ReactNode;
 }
 /** The v1 gallery-first layout, shared with the eager shelves loading state. */
 export default function ShelfDetailLayout({
-  back,
   hero,
   thumbnails,
   information,
   itemId,
   coverSelected = true,
-  breadcrumb,
 }: Props) {
   return (
     <ShelfPageContainer pt={6} pb={10} minH="80vh">
-      <ScenePart role="controls">{breadcrumb}</ScenePart>
-      <ScenePart role="controls">{back}</ScenePart>
+      <ScenePart role="controls">
+        <ShelfBackLink />
+      </ScenePart>
       <Flex
         gap={{ base: 6, lg: 10 }}
         direction={{ base: 'column', lg: 'row' }}

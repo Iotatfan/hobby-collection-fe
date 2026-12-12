@@ -1,12 +1,9 @@
-import { Box, Button, Link, Spinner, Text, useBreakpointValue } from '@chakra-ui/react';
+import { Box, Button, Spinner, Text, useBreakpointValue } from '@chakra-ui/react';
 import { useEffect, useMemo, useRef } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft } from 'lucide-react';
 import { categories, isCategory, shelfColumns } from '@/pages/collection_shelf/helpers/categories';
 import {
   useShelfRestoration,
-  canReturn,
   type ShelfNavigation,
 } from '@/pages/collection_shelf/helpers/navigation';
 import Shelf from '@/pages/collection_shelf/parts/Shelf';
@@ -20,8 +17,8 @@ import { readCategoryPages } from '@/pages/collection_shelf/helpers/categoryCach
 import type { CategorySceneData } from '@/layouts/shelves/scene';
 import { shelfMotion } from '@/layouts/shelves/motion';
 import ShelfPageContainer from '@/layouts/shelves/ShelfPageContainer';
+import ShelfBackLink from '@/layouts/shelves/ShelfBackLink';
 import ScenePart from '@/layouts/shelves/ScenePart';
-import { warmShelfRoute } from '@/layouts/shelves/warmup';
 import CategoryFilters from '@/pages/collection_shelf/parts/CategoryFilters';
 import FilterShelfMotion from '@/pages/collection_shelf/parts/FilterShelfMotion';
 
@@ -39,7 +36,6 @@ export default function CategoryScene({ data }: { data?: CategorySceneData }) {
   const error = data?.error || '';
   const ready = data?.ready || false;
   const load = data?.load;
-  const navigate = useNavigate();
   const type = useNavigationType();
   const reduced = useReducedMotion();
   const sentinel = useRef<HTMLDivElement>(null);
@@ -68,13 +64,6 @@ export default function CategoryScene({ data }: { data?: CategorySceneData }) {
     observer.observe(sentinel.current);
     return () => observer.disconnect();
   }, [category, ready, loading, error, complete, load, active]);
-  const back = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (state?.origin?.path === '/' && canReturn(state.origin)) {
-      event.preventDefault();
-      navigate(-1);
-    }
-  };
   const rowSize = useBreakpointValue(shelfColumns) || 2;
   const preview = state?.preview?.category === category ? state?.preview?.shelf : undefined;
   const showCarried = !items.length && (loading || Boolean(error));
@@ -101,37 +90,15 @@ export default function CategoryScene({ data }: { data?: CategorySceneData }) {
       minH="100vh"
       bg="transparent"
       color="white"
-      py={8}
+      pt={6}
+      pb={8}
     >
       <Box>
         <ScenePart role="controls">
-          <Link focusRing="none" focusVisibleRing="outside" asChild color="shelves.link" mb={6}>
-            <RouterLink
-              data-shelf-back=""
-              to="/"
-              onClick={back}
-              onMouseEnter={() => warmShelfRoute('/')}
-              onFocus={() => warmShelfRoute('/')}
-            >
-              <ArrowLeft size={18} /> Back to shelves
-            </RouterLink>
-          </Link>
+          <ShelfBackLink destination="/" preload />
         </ScenePart>
         <Box>
           <ScenePart role="information">
-            <Box as="nav" aria-label="Breadcrumb" color="shelves.muted" mb={4}>
-              <Link asChild color="shelves.link">
-                <RouterLink to="/" onClick={back}>
-                  Collection
-                </RouterLink>
-              </Link>
-              <Text as="span" mx={3} aria-hidden="true">
-                /
-              </Text>
-              <Text as="span" aria-current="page">
-                {config?.name || 'Category'}
-              </Text>
-            </Box>
             <Text as="h1" tabIndex={-1} textStyle="pageTitle">
               {config?.name || shelfName || 'Category unavailable'}
             </Text>

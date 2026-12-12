@@ -195,7 +195,14 @@ test('empty category and invalid category retain safe navigation', async ({ page
   await mock(page, 'empty');
   await page.goto('/shelf/gunpla');
   await expect(page.getByText('No items in this category.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Back to shelves' })).toBeVisible();
+  const back = page.getByRole('link', { name: 'Back to shelves' });
+  const heading = page.getByRole('heading', { name: 'Gunpla', level: 1, exact: true });
+  await expect(back).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
+  const backBounds = (await back.boundingBox())!;
+  const headingBounds = (await heading.boundingBox())!;
+  expect(backBounds.x).toBe(headingBounds.x);
+  expect(backBounds.y + backBounds.height).toBeLessThan(headingBounds.y);
   await page.goto('/shelf/unknown');
   await expect(page.getByRole('heading', { name: 'Category unavailable' })).toBeVisible();
 });
@@ -512,7 +519,10 @@ test('failed category code stays inside the workspace with safe return navigatio
   await expect(unavailable).toBeFocused();
   await expect(unavailable).toHaveCSS('outline-style', 'none');
   await expect(workspace).toHaveAttribute('data-transition-phase', 'settled');
-  await page.getByRole('link', { name: 'Back to shelves' }).click();
+  const back = page.getByRole('link', { name: 'Back to shelves' });
+  await page.keyboard.press('Tab');
+  await expect(back).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('link', { name: /View all \d+ Gunpla items/ })).toBeFocused();
 });
 
@@ -736,10 +746,19 @@ test('Back focus survives detail data hydration without moving scroll', async ({
   try {
     await page.getByRole('link', { name: 'Kit 1', exact: true }).click();
     const back = page.getByRole('link', { name: 'Back to shelves' });
+    await settledWorkspace(page);
+    await expect(page.locator('[data-destination-loading="detail"]')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
+    const loadingBounds = (await back.boundingBox())!;
+    expect(loadingBounds.height).toBeGreaterThanOrEqual(44);
     await back.focus();
+    const scroll = await page.evaluate(() => scrollY);
     release();
     await expect(page.getByText('Collection notes')).toBeVisible();
     await expect(back).toBeFocused();
+    expect(await back.boundingBox()).toEqual(loadingBounds);
+    expect(await page.evaluate(() => scrollY)).toBe(scroll);
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
   } finally {
     release();
   }
@@ -2958,10 +2977,7 @@ for (const mode of ['delayed', 'cached', 'single', 'no-cover', 'empty'] as const
     await expect(first).toHaveAttribute('aria-pressed', 'true');
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(first).toHaveAttribute('aria-pressed', 'true');
-    await page
-      .getByRole('navigation', { name: 'Breadcrumb' })
-      .getByRole('link', { name: 'Collection', exact: true })
-      .click();
+    await page.getByRole('link', { name: 'Back to shelves', exact: true }).click();
     await settledWorkspace(page);
     await page.goBack();
     await settledWorkspace(page);

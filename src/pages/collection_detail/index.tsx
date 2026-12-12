@@ -9,9 +9,10 @@ import {
   Spinner,
   Button,
   Flex,
+  type FlexProps,
 } from '@chakra-ui/react';
 import { useMemo, useEffect, useState, useCallback, useRef } from 'react';
-import { ChevronLeft, ChevronRight, ArrowLeft } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { AnimatePresence, motion, useAnimation } from 'framer-motion';
 import { cloudinarySizes } from '@/utils/cloudinary';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
@@ -26,9 +27,21 @@ import {
 } from '@/pages/collection_detail/helpers/collectionDetail.helpers';
 import useCollectionDetail from '@/hooks/collections/useCollectionDetail';
 import { Helmet } from 'react-helmet-async';
+import PageBack from '@/components/PageBack';
 
 const MotionBox = motion.create(Box);
 const MotionHStack = motion.create(HStack);
+const detailFrame: FlexProps = {
+  direction: 'column',
+  align: 'start',
+  w: 'full',
+  maxW: '78rem',
+  minH: '80vh',
+  mx: 'auto',
+  pt: 6,
+  pb: 10,
+  px: { base: 4, md: 6, lg: 8 },
+};
 
 const CollectionDetail = () => {
   const { id, title } = useParams<{ id: string; title: string }>();
@@ -274,38 +287,27 @@ const CollectionDetail = () => {
   );
   const addonLabels = useMemo(() => buildAddonLabels(collection?.addons), [collection?.addons]);
 
-  if (isLoading) {
+  const back = <PageBack label="Back to Collection" onClick={handleBackToCollection} />;
+  if (isLoading || errorMessage) {
     return (
-      <Box
-        display="flex"
-        alignItems="center"
-        justifyContent="center"
-        minH="100vh"
-        bg="background.bg"
-      >
-        <Spinner borderWidth="4px" animationDuration="0.65s" color="blackAlpha.800" size="xl" />
-      </Box>
-    );
-  }
-
-  if (errorMessage) {
-    return (
-      <Box
-        display="flex"
-        flexDirection="column"
-        alignItems="center"
-        justifyContent="center"
-        minH="100vh"
-        bg="background.bg"
-        gap={4}
-      >
-        <Text color="red.500" fontSize="lg">
-          {errorMessage}
-        </Text>
-        <Button onClick={handleBackToCollection} variant="outline" size="md">
-          Back to Collection
-        </Button>
-      </Box>
+      <Flex {...detailFrame}>
+        {back}
+        <Flex w="full" flex={1} align="center" justify="center" bg="background.bg">
+          {errorMessage ? (
+            <Text role="alert" color="red.500" fontSize="lg">
+              {errorMessage}
+            </Text>
+          ) : (
+            <Spinner
+              aria-label="Loading collection detail"
+              borderWidth="4px"
+              animationDuration="0.65s"
+              color="blackAlpha.800"
+              size="xl"
+            />
+          )}
+        </Flex>
+      </Flex>
     );
   }
 
@@ -317,17 +319,8 @@ const CollectionDetail = () => {
   const pageUrl = `https://hobby.iotatfan.com/collection/${id}`;
 
   return (
-    <Flex
-      w="full"
-      mt="6"
-      pb="10"
-      minH="80vh"
-      alignItems="flex-start"
-      gap="4"
-      mx="auto"
-      maxW="78rem"
-      px={{ base: 4, md: 6, lg: 8 }}
-    >
+    <Flex {...detailFrame}>
+      {back}
       <Helmet>
         {/* Standard Page Info */}
         <title>{pageTitle}</title>
@@ -352,8 +345,7 @@ const CollectionDetail = () => {
       <Box
         display="flex"
         flexDirection={{ base: 'column', lg: 'row' }}
-        flexGrow="1"
-        maxW="100%"
+        w="full"
         alignItems="flex-start"
       >
         {/* Image Section */}
@@ -366,29 +358,10 @@ const CollectionDetail = () => {
           w="full"
           h={{ base: 'auto', lg: '80vh' }}
           zIndex={1}
-          pt={{ base: 4, lg: 6 }}
           pr={{ base: 4, lg: 6 }}
           pb={{ base: 4, lg: 6 }}
           pl="0"
         >
-          {/* Back button above image */}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleBackToCollection}
-            display="inline-flex"
-            alignItems="center"
-            gap={1}
-            color="gray.600"
-            _hover={{ bg: 'gray.100' }}
-            alignSelf="flex-start"
-            mb={3}
-            px={2}
-          >
-            <ArrowLeft size={16} />
-            Back to Collection
-          </Button>
-
           {/* Main image — fills remaining space above thumbnails */}
           <Box
             position="relative"

@@ -1,6 +1,6 @@
-import { Box, Button, Flex, Icon, Link, Menu, Portal, Text } from '@chakra-ui/react';
+import { Box, Button, Flex, Icon, IconButton, Link, Menu, Portal, Text } from '@chakra-ui/react';
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
-import { memo, useId, useState } from 'react';
+import { memo, useId, useRef, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import type { ShelfCategory, ShelfFilters } from '@/libs/collection/collection';
 import type { CategorySceneData } from '@/layouts/shelves/scene';
@@ -10,61 +10,102 @@ import { categories } from '../helpers/categories';
 import { filterFields } from '../helpers/filters';
 
 type Option = { id: number; name: string };
-type Field = { key: keyof ShelfFilters; label: string; options: Option[] };
+type Field = { key: keyof ShelfFilters; label: string; options: Option[]; showAll?: boolean };
+
+const allOption = { id: 0, name: 'All' };
+const gradeShortcuts = ['HG', 'RG', 'MG'];
 
 function FilterDropdown({
   field,
   value,
   change,
-  accent,
   disabled,
+  focusToolbar,
 }: {
   field: Field;
   value?: number;
   change: (value?: number) => void;
-  accent: string;
   disabled: boolean;
+  focusToolbar: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const current = useShelfSceneCurrent();
-  const selected = field.options.find((option) => option.id === value);
+  const menuOptions = field.showAll === false ? field.options : [allOption, ...field.options];
+  const selected = value !== undefined;
+  const selectedLabel = field.options.find((option) => option.id === value)?.name;
+  const selection = selectedLabel ?? (disabled ? 'Selected option' : 'Unavailable option');
+  const triggerDisabled = disabled || menuOptions.length === 0;
+
+  const clear = () => {
+    setOpen(false);
+    const trigger = triggerRef.current;
+    if (trigger && !trigger.disabled) trigger.focus({ preventScroll: true });
+    else focusToolbar();
+    change();
+  };
+
   return (
     <Menu.Root
-      open={current && open}
+      open={current && open && !triggerDisabled}
       onOpenChange={({ open }) => setOpen(open)}
       positioning={{ placement: 'bottom-start', gutter: 8 }}
     >
-      <Menu.Trigger asChild>
-        <Button
-          aria-label={field.label}
-          aria-description={selected?.name || 'All'}
-          disabled={disabled}
-          variant="ghost"
-          minH="44px"
-          h="auto"
-          px={3}
-          py={2}
-          color={selected ? 'white' : 'shelves.muted'}
-          bg={selected ? 'whiteAlpha.100' : 'whiteAlpha.50'}
-          borderWidth="1px"
-          borderRadius="md"
-          borderColor={selected ? accent : 'whiteAlpha.200'}
-          textStyle="controlLabel"
-          _hover={{ bg: 'whiteAlpha.100', borderColor: 'whiteAlpha.400' }}
-          _expanded={{ bg: 'whiteAlpha.100', borderColor: accent }}
-          whiteSpace="normal"
-          textAlign="left"
-          maxW="full"
-          focusVisibleRing="outside"
-          focusRingColor={accent}
-        >
-          <Text as="span" minW={0} overflowWrap="anywhere">
-            {field.label}
-            {selected ? `: ${selected.name}` : ''}
-          </Text>
-          <Icon as={ChevronDown} boxSize={4} flexShrink={0} aria-hidden="true" />
-        </Button>
-      </Menu.Trigger>
+      <Flex
+        minW={0}
+        maxW="min(100%, {sizes.72})"
+        align="stretch"
+        bg={selected ? 'whiteAlpha.100' : 'whiteAlpha.50'}
+        borderWidth="1px"
+        borderColor="shelves.border"
+        borderRadius="md"
+      >
+        <Menu.Trigger asChild>
+          <Button
+            ref={triggerRef}
+            aria-label={field.label}
+            aria-description={selected ? selection : 'No selection'}
+            disabled={triggerDisabled}
+            variant="ghost"
+            minH={11}
+            minW={11}
+            flex="1"
+            px={3}
+            color={selected ? 'white' : 'shelves.muted'}
+            textStyle="controlLabel"
+            borderEndRadius={selected ? 'none' : 'md'}
+            _hover={{ bg: 'whiteAlpha.100' }}
+            _expanded={{ bg: 'whiteAlpha.100' }}
+            textAlign="left"
+            focusVisibleRing="inside"
+            focusRingColor="shelves.link"
+          >
+            <Text as="span" minW={0} truncate title={selected ? selection : undefined}>
+              {field.label}
+              {selected ? `: ${selection}` : ''}
+            </Text>
+            {!selected && <Icon as={ChevronDown} boxSize={4} flexShrink={0} aria-hidden="true" />}
+          </Button>
+        </Menu.Trigger>
+        {selected && (
+          <IconButton
+            aria-label={`Clear ${field.label} filter`}
+            variant="ghost"
+            minH={11}
+            w={11}
+            minW={11}
+            flexShrink={0}
+            borderStartRadius="none"
+            color="shelves.muted"
+            _hover={{ bg: 'whiteAlpha.100', color: 'white' }}
+            focusVisibleRing="inside"
+            focusRingColor="shelves.link"
+            onClick={clear}
+          >
+            <X aria-hidden="true" />
+          </IconButton>
+        )}
+      </Flex>
       <Portal>
         <Menu.Positioner>
           <Menu.Content
@@ -88,28 +129,18 @@ function FilterDropdown({
                 setOpen(false);
               }}
             >
-              {[{ id: 0, name: 'All' }, ...field.options].map((option) => (
+              {menuOptions.map((option) => (
                 <Menu.RadioItem
                   key={option.id}
                   value={option.id ? String(option.id) : ''}
                   minH="44px"
                   fontSize="sm"
                   borderRadius="md"
-                  borderInlineStartWidth="2px"
-                  borderInlineStartColor="transparent"
                   color="white"
                   whiteSpace="normal"
                   overflowWrap="anywhere"
-                  _checked={{
-                    color: 'white',
-                    bg: 'whiteAlpha.100',
-                    borderInlineStartColor: accent,
-                  }}
-                  _highlighted={{
-                    bg: 'whiteAlpha.200',
-                    color: 'white',
-                    borderInlineStartColor: accent,
-                  }}
+                  _checked={{ color: 'white', bg: 'whiteAlpha.100' }}
+                  _highlighted={{ bg: 'whiteAlpha.200', color: 'white' }}
                 >
                   <Menu.ItemIndicator color="white" />
                   {option.name}
@@ -134,19 +165,30 @@ function CategoryFilters({
 }) {
   const [expanded, setExpanded] = useState(false);
   const panelId = useId();
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const filters = data?.filters || {};
   const options = data?.options;
   const grades = options?.grades || [];
-  const shortcuts = ['HG', 'RG', 'MG'];
-  const extraGrades = grades.filter((grade) => !shortcuts.includes(grade.short_name.toUpperCase()));
+  const shortcuts = gradeShortcuts.map((label) => ({
+    label,
+    id: grades.find((grade) => grade.short_name.toUpperCase() === label)?.id,
+  }));
+  const extraGrades = grades.filter(
+    (grade) => !gradeShortcuts.includes(grade.short_name.toUpperCase()),
+  );
+  const extraGradeId = shortcuts.some(({ id }) => id === filters.grade_id)
+    ? undefined
+    : filters.grade_id;
   const fields: Field[] =
     category === 'gunpla'
       ? [
-          ...(extraGrades.length
+          ...(extraGrades.length || extraGradeId !== undefined
             ? [
                 {
                   key: 'grade_id' as const,
                   label: 'Additional grades',
+                  showAll: false,
                   options: extraGrades.map((grade) => ({
                     ...grade,
                     name: grade.short_name || grade.name,
@@ -166,21 +208,40 @@ function CategoryFilters({
           },
           { key: 'series_id', label: 'Series', options: options?.series || [] },
         ];
-  const active = filterFields.filter((field) => filters[field] !== undefined);
+  const activeCount = filterFields.filter((field) => filters[field] !== undefined).length;
   const total = options?.total_count;
   const countText = data?.pending
     ? data.error
       ? 'Results unavailable'
       : 'Updating items…'
-    : active.length && total !== undefined
+    : activeCount && total !== undefined
       ? `${count} of ${total} items`
       : `${count} items`;
-  const chipLabel = (field: keyof ShelfFilters) => {
-    if (field === 'grade_id')
-      return `Grade: ${grades.find((grade) => grade.id === filters[field])?.short_name || filters[field]}`;
-    const definition = fields.find((entry) => entry.key === field);
-    return `${definition?.label}: ${definition?.options.find((option) => option.id === filters[field])?.name || filters[field]}`;
+
+  const focusToolbar = () => {
+    const toggle = toggleRef.current;
+    const target = toggle?.getClientRects().length ? toggle : toolbarRef.current;
+    target?.focus({ preventScroll: true });
   };
+
+  const clearAll = activeCount > 0 && (
+    <Button
+      variant="ghost"
+      size="sm"
+      minH={11}
+      color="shelves.link"
+      _hover={{ bg: 'whiteAlpha.100' }}
+      focusVisibleRing="outside"
+      focusRingColor="shelves.link"
+      onClick={() => {
+        focusToolbar();
+        data?.clearFilters();
+      }}
+    >
+      Clear all
+    </Button>
+  );
+
   return (
     <Box mt={5}>
       <Flex
@@ -216,15 +277,28 @@ function CategoryFilters({
           </Link>
         ))}
       </Flex>
-      <Flex align="center" flexWrap="wrap" gap={2}>
+      <Flex
+        ref={toolbarRef}
+        role="group"
+        aria-label="Shelf filters"
+        tabIndex={-1}
+        focusVisibleRing="outside"
+        focusRingColor="shelves.link"
+        align="center"
+        flexWrap="wrap"
+        gap={2}
+      >
         {category === 'gunpla' && (
-          <Flex role="group" aria-label="Grade" flexWrap="wrap" gap={1}>
-            {['All', ...shortcuts].map((label) => {
-              const grade = grades.find((grade) => grade.short_name.toUpperCase() === label);
-              const selected =
-                label === 'All'
-                  ? filters.grade_id === undefined
-                  : Boolean(grade && filters.grade_id === grade.id);
+          <Flex
+            role="group"
+            aria-label="Grade"
+            w={{ base: 'full', md: 'auto' }}
+            flexWrap="wrap"
+            gap={1}
+          >
+            {[{ label: 'All', id: undefined }, ...shortcuts].map(({ label, id }) => {
+              const isAll = label === 'All';
+              const selected = (isAll || id !== undefined) && filters.grade_id === id;
               return (
                 <Button
                   key={label}
@@ -233,12 +307,12 @@ function CategoryFilters({
                   minH="44px"
                   px={3}
                   aria-pressed={selected}
-                  disabled={label !== 'All' && (!grade || data?.filtersLoading)}
+                  disabled={!isAll && (id === undefined || data?.filtersLoading)}
                   bg={selected ? 'shelves.action' : 'transparent'}
                   color={selected ? 'white' : 'shelves.muted'}
                   _hover={{ bg: selected ? 'shelves.action' : 'whiteAlpha.100' }}
                   focusVisibleRing="outside"
-                  onClick={() => data?.changeFilter('grade_id', grade?.id)}
+                  onClick={() => data?.changeFilter('grade_id', id)}
                 >
                   {label}
                 </Button>
@@ -247,9 +321,10 @@ function CategoryFilters({
           </Flex>
         )}
         <Button
+          ref={toggleRef}
           display={{ base: 'inline-flex', md: 'none' }}
           variant="ghost"
-          minH="44px"
+          minH={11}
           px={3}
           aria-expanded={expanded}
           aria-controls={panelId}
@@ -257,30 +332,33 @@ function CategoryFilters({
           _hover={{ bg: 'whiteAlpha.100' }}
           _expanded={{ bg: 'whiteAlpha.100' }}
           focusVisibleRing="outside"
-          onClick={() => setExpanded(!expanded)}
+          onClick={() => setExpanded((value) => !value)}
         >
           <SlidersHorizontal size={16} aria-hidden="true" /> Filters
+          {activeCount > 0 && ` (${activeCount})`}
         </Button>
+        {clearAll && <Box hideFrom="md">{clearAll}</Box>}
         <Flex
           id={panelId}
-          display={{ base: expanded ? 'flex' : 'none', md: 'flex' }}
-          order={{ base: 2, md: 0 }}
-          w={{ base: 'full', md: 'auto' }}
+          display={{ base: expanded ? 'flex' : 'none', md: 'contents' }}
+          order={1}
+          w="full"
           minW={0}
           flexWrap="wrap"
-          gap={1}
+          gap={2}
         >
           {fields.map((field) => (
             <FilterDropdown
               key={field.key}
               field={field}
-              value={filters[field.key]}
+              value={field.key === 'grade_id' ? extraGradeId : filters[field.key]}
               change={(value) => data?.changeFilter(field.key, value)}
-              accent="#4F46E5"
               disabled={!options || Boolean(data?.filtersLoading)}
+              focusToolbar={focusToolbar}
             />
           ))}
         </Flex>
+        {clearAll && <Box hideBelow="md">{clearAll}</Box>}
         <Text
           role="status"
           aria-live="polite"
@@ -306,43 +384,6 @@ function CategoryFilters({
             onClick={data.retryFilters}
           >
             Reload filters
-          </Button>
-        </Flex>
-      )}
-      {active.length > 0 && (
-        <Flex gap={2} mt={2} flexWrap="wrap" align="center" aria-label="Active filters">
-          {active.map((field) => (
-            <Button
-              key={field}
-              variant="outline"
-              size="sm"
-              minH="44px"
-              h="auto"
-              py={2}
-              maxW="full"
-              whiteSpace="normal"
-              overflowWrap="anywhere"
-              color="whiteAlpha.900"
-              borderColor="whiteAlpha.300"
-              _hover={{ bg: 'whiteAlpha.100' }}
-              focusVisibleRing="outside"
-              aria-label={`Remove ${chipLabel(field)}`}
-              onClick={() => data?.changeFilter(field)}
-            >
-              {chipLabel(field)}
-              <X size={14} aria-hidden="true" />
-            </Button>
-          ))}
-          <Button
-            variant="ghost"
-            size="sm"
-            minH="44px"
-            color="shelves.link"
-            _hover={{ bg: 'whiteAlpha.100' }}
-            onClick={data?.clearFilters}
-            focusVisibleRing="outside"
-          >
-            Clear all
           </Button>
         </Flex>
       )}

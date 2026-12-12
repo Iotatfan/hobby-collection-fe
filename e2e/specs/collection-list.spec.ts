@@ -118,6 +118,18 @@ test('admin collection actions and table fit narrow viewports with Geist', async
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
     }
   }
+  await page.setViewportSize({ width: 320, height: 900 });
+  await actions[0].click();
+  const catalogTitle = page.getByRole('heading', { name: 'Manage catalog' });
+  const back = page.getByRole('link', { name: 'Back to collections' });
+  await expect(catalogTitle).toBeVisible();
+  const backBounds = (await back.boundingBox())!;
+  const titleBounds = (await catalogTitle.boundingBox())!;
+  expect(backBounds.height).toBeGreaterThanOrEqual(44);
+  expect(backBounds.x).toBe(titleBounds.x);
+  expect(backBounds.y + backBounds.height).toBeLessThan(titleBounds.y);
+  await back.click();
+  await expect(page).toHaveURL(/\/admin\/collections$/);
 });
 
 test('uses page length as the current pagination fallback', async ({ page }) => {
@@ -254,6 +266,7 @@ test('Classic detail returns to the filtered list or to Classic on direct entry'
   await page.route(/\/collection\/1$/, (route) => route.fulfill({ json: { data: record } }));
   await page.goto('/classic?collection=Gunpla&sort=name');
   await page.getByRole('link', { name: /First item/i }).click();
+  await expect(page.getByRole('heading', { name: 'First item', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Back to Collection' }).click();
   await expect(page).toHaveURL(/\/classic\?collection=Gunpla&sort=name$/);
   await page.goto('/collection/1/first-item');
@@ -269,14 +282,34 @@ test('management forms require login', async ({ page }) => {
 });
 
 test('Classic preserves list filters after a failed detail request', async ({ page }) => {
+  let release = () => {};
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   await page.route('**/collection?*', (route) =>
     route.fulfill({ json: { data: { collections: [collection(1, 'First item')] } } }),
   );
-  await page.route(/\/collection\/1$/, (route) => route.fulfill({ status: 503, json: {} }));
+  await page.route(/\/collection\/1$/, async (route) => {
+    await pending;
+    await route.fulfill({ status: 503, json: {} });
+  });
   await page.goto('/classic?sort=name');
-  await page.getByRole('link', { name: /First item/i }).click();
-  await page.getByRole('button', { name: 'Back to Collection' }).click();
-  await expect(page).toHaveURL(/\/classic\?sort=name$/);
+  try {
+    await page.getByRole('link', { name: /First item/i }).click();
+    const back = page.getByRole('button', { name: 'Back to Collection' });
+    await expect(page.getByLabel('Loading collection detail')).toBeVisible();
+    await back.focus();
+    const loadingBounds = (await back.boundingBox())!;
+    expect(loadingBounds.height).toBeGreaterThanOrEqual(44);
+    release();
+    await expect(page.getByRole('alert')).toHaveText('Failed to load collection detail.');
+    await expect(back).toBeFocused();
+    expect(await back.boundingBox()).toEqual(loadingBounds);
+    await back.click();
+    await expect(page).toHaveURL(/\/classic\?sort=name$/);
+  } finally {
+    release();
+  }
 });
 
 for (const [type, filterKey] of [
