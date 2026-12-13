@@ -134,7 +134,7 @@ function MovingPart({
     <MotionBox
       data-category-bridge-item={part.id}
       position="fixed"
-      zIndex={1001}
+      zIndex={part.src ? 1002 : 1001}
       left={`${part.from.left}px`}
       top={`${part.from.top}px`}
       w={`${part.from.width}px`}
@@ -150,13 +150,9 @@ function MovingPart({
         clipPath: part.src ? fromClip : undefined,
       }}
       animate={controls}
-      borderRadius={part.src ? undefined : 'sm'}
-      bg={part.src ? 'gray.900' : 'linear-gradient(180deg, #c08a52 0%, #81512d 48%, #4c2c19 100%)'}
-      boxShadow={
-        part.src
-          ? '0 16px 30px rgba(0, 0, 0, 0.5)'
-          : '0 -8px 24px rgba(255, 196, 118, 0.22), 0 16px 36px rgba(0, 0, 0, 0.65)'
-      }
+      layerStyle={part.src ? undefined : 'acrylicLedge'}
+      bg={part.src ? 'gray.900' : undefined}
+      boxShadow={part.src ? 'shelfContact' : undefined}
       _before={
         part.src
           ? {
@@ -166,22 +162,10 @@ function MovingPart({
               borderRadius: 'sm',
               borderWidth: '1px',
               borderColor: 'whiteAlpha.400',
-              boxShadow: 'inset 14px 0 20px rgba(255,255,255,0.16)',
               zIndex: 1,
               pointerEvents: 'none',
             }
           : undefined
-      }
-      _after={
-        part.src
-          ? undefined
-          : {
-              content: '""',
-              position: 'absolute',
-              inset: 'auto 0 0 0',
-              h: '7px',
-              bg: 'linear-gradient(90deg, rgba(62,34,17,0.9), rgba(151,94,48,0.75), rgba(62,34,17,0.9))',
-            }
       }
     >
       {part.src && (

@@ -1,3 +1,5 @@
+import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource-variable/jetbrains-mono';
 import { Helmet } from 'react-helmet-async';
 import { getCachedCollection } from '@/utils/collectionCaches';
 import type { ShelfNavigation } from '@/pages/collection_shelf/helpers/navigation';
@@ -21,7 +23,6 @@ import {
   ShelfActiveContext,
   type CategorySceneData,
 } from '@/layouts/shelves/scene';
-import { shelfBackground } from '@/pages/collection_shelf/helpers/categories';
 import {
   captureCover,
   resolveCoverDestination,
@@ -474,11 +475,15 @@ export default function ShelvesWorkspace() {
       data-transition-phase={phase}
       data-transition-generation={serial}
       minH="100dvh"
-      bg={shelfBackground}
-      color="white"
+      bg="shelves.surface"
+      bgImage="radial-gradient(ellipse at top left, {colors.shelves.onyx}, transparent 75%)"
+      fontFamily="shelf"
+      fontVariantNumeric="tabular-nums"
+      color="shelves.text"
       position="relative"
       overflowX="clip"
       css={{
+        '& h1': { textStyle: 'shelfPageTitle' },
         '& h1[tabindex="-1"]:focus': { outline: 'none' },
         '& [data-scene-departing="true"] a:focus': { outline: 'none' },
         // The source owns the art until decode completes; then the bridge owns it

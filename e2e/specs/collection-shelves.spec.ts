@@ -778,6 +778,91 @@ async function mockClassic(page: Page) {
 }
 const statisticsData = { total_count: 30, completed_count: 30, backlog_count: 0, limited_count: 0 };
 
+for (const width of [320, 768, 1280]) {
+  test(`Home statistics keep one stable glass panel and aligned metrics at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await mock(page);
+    let release = () => {};
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(
+      '**/collection/statistics*',
+      async (route) => {
+        await pending;
+        await route.fulfill({ status: 500, json: {} });
+      },
+      { times: 1 },
+    );
+
+    const panel = page.getByTestId('collection-statistics');
+    const bounds = async () => {
+      await page.evaluate(() => document.fonts.ready);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      return panel.boundingBox();
+    };
+    try {
+      await page.goto('/');
+      await settledWorkspace(page);
+      await expect(panel).toHaveAttribute('aria-busy', 'true');
+      const loading = await bounds();
+      release();
+      await expect(panel.getByRole('status')).toContainText(/statistics unavailable/i);
+      await expect(panel.locator('dd:visible')).toHaveCount(0);
+      expect(await bounds()).toEqual(loading);
+
+      await page.reload();
+      await settledWorkspace(page);
+      await expect(panel).toHaveCount(1);
+      await expect(panel).toHaveCSS('backdrop-filter', /blur\(/);
+      await expect(panel.locator('dt')).toHaveText([
+        'Total Items',
+        'Completed',
+        'Backlog',
+        'P-Bandai / Limited',
+      ]);
+      await expect(panel.locator('dd')).toHaveText(['30', '30', '0', '0']);
+      expect(await bounds()).toEqual(loading);
+      const metrics = await panel.locator('dl').evaluateAll((stacks) =>
+        stacks.map((stack) => {
+          const icon = stack.parentElement!.querySelector('svg')!.getBoundingClientRect();
+          const text = stack.getBoundingClientRect();
+          return {
+            x: icon.left,
+            y: icon.top + icon.height / 2,
+            valueTop: stack.querySelector('dd')!.getBoundingClientRect().top,
+            textCenter: text.top + text.height / 2,
+            gap: text.left - icon.right,
+          };
+        }),
+      );
+      for (const metric of metrics) {
+        expect(metric.gap).toBeGreaterThan(0);
+        expect(Math.abs(metric.y - metric.textCenter)).toBeLessThan(1);
+      }
+      const columns = width === 320 ? 2 : 4;
+      expect(new Set(metrics.map((m) => m.x)).size).toBe(columns);
+      for (const [index, metric] of metrics.entries()) {
+        const rowStart = index - (index % columns);
+        expect(Math.abs(metric.y - metrics[rowStart].y)).toBeLessThan(1);
+        if (width >= 768) expect(Math.abs(metric.valueTop - metrics[0].valueTop)).toBeLessThan(1);
+      }
+      if (width === 320) expect(metrics[2].y).toBeGreaterThan(metrics[0].y);
+    } finally {
+      release();
+    }
+  });
+}
+
+async function expectHomeStatistics(page: Page, total = 30) {
+  const panel = page.getByTestId('collection-statistics');
+  await expect(panel.getByText('Total Items', { exact: true })).toBeVisible();
+  await expect(panel.locator('dd').first()).toHaveText(String(total));
+}
+
 test('fresh statistics are reused across shelves, detail, classic and reload', async ({ page }) => {
   await mock(page);
   await mockClassic(page);
@@ -787,15 +872,18 @@ test('fresh statistics are reused across shelves, detail, classic and reload', a
     await route.fulfill({ json: { data: statisticsData } });
   });
   await page.goto('/');
-  await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
+  await expectHomeStatistics(page);
   await page.getByRole('link', { name: /View all \d+ Gunpla items/ }).click();
   await page.getByRole('link', { name: 'Kit 1', exact: true }).click();
   await page.getByRole('link', { name: 'Back to Gunpla' }).click();
   await page.getByRole('link', { name: 'Back to shelves' }).click();
-  await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
+  await expectHomeStatistics(page);
   await page.reload();
-  await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
-  await page.goto('/classic');
+  await expectHomeStatistics(page);
+  const switchView = page.getByRole('button', { name: 'Switch to Classic View' });
+  await switchView.press('Enter');
+  await expect(page).toHaveURL(/\/classic(?:\?|$)/);
+  await expect(page.getByRole('button', { name: 'Switch to Shelves View' })).toBeVisible();
   await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
   expect(requests).toBe(1);
 });
@@ -808,7 +896,7 @@ test('statistics refresh once when the five-minute cache expires', async ({ page
     await route.fulfill({ json: { data: statisticsData } });
   });
   await page.goto('/');
-  await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
+  await expectHomeStatistics(page);
   await page.evaluate(() => {
     const key = 'v2:collection_statistics';
     const entry = JSON.parse(localStorage.getItem(key)!);
@@ -816,7 +904,7 @@ test('statistics refresh once when the five-minute cache expires', async ({ page
     localStorage.setItem(key, JSON.stringify(entry));
   });
   await page.reload();
-  await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
+  await expectHomeStatistics(page);
   expect(requests).toBe(2);
 });
 
@@ -833,7 +921,7 @@ test('failed statistics responses are not cached', async ({ page }) => {
   await expect.poll(() => requests).toBe(1);
   expect(await page.evaluate(() => localStorage.getItem('v2:collection_statistics'))).toBeNull();
   await page.reload();
-  await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
+  await expectHomeStatistics(page);
   expect(requests).toBe(2);
 });
 
@@ -863,7 +951,7 @@ test('unavailable storage still shares statistics across loading and mounted sum
     await expect(page.getByRole('link', { name: /View all \d+ Gunpla items/ })).toBeVisible();
     await expect.poll(() => requests).toBe(1);
     release();
-    await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
+    await expectHomeStatistics(page);
     expect(requests).toBe(1);
   } finally {
     release();
@@ -888,6 +976,58 @@ test('item hover and keyboard focus do not fetch detail data', async ({ page }) 
   await expect(page.getByText('Collection notes')).toBeVisible();
   expect(ids).toEqual([3]);
 });
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`shelf spotlight follows hover and keyboard focus without shifting the row (${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await mock(page);
+    await page.goto('/');
+    await settledWorkspace(page);
+    const links = page.getByRole('link', { name: /^Kit [12]$/ });
+    await expect(links).toHaveCount(2);
+    await links.evaluateAll(async (nodes) => {
+      await Promise.all(nodes.map((node) => node.querySelector('img')!.decode()));
+      await document.fonts.ready;
+    });
+    const row = page.locator('[data-shelf-scroll]').first();
+    const layout = () =>
+      row.evaluate((node) =>
+        Array.from(
+          node.parentElement!.querySelectorAll('[data-scene-ledge], [data-scene-part="caption"]'),
+          (part) => part.getBoundingClientRect().toJSON(),
+        ),
+      );
+    const resting = await layout();
+    const lighting = () =>
+      links.evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const cone = getComputedStyle(node, '::before');
+          const reflection = getComputedStyle(node, '::after');
+          return {
+            cone: Number(cone.opacity),
+            reflection: Number(reflection.opacity),
+            lift:
+              node.parentElement!.getBoundingClientRect().bottom -
+              node.getBoundingClientRect().bottom,
+          };
+        }),
+      );
+    const unlit = { cone: 0, reflection: 0, lift: 0 };
+    const lit = { cone: 1, reflection: 1, lift: reducedMotion === 'reduce' ? 0 : 2 };
+    await expect.poll(lighting).toEqual([unlit, unlit]);
+    await links.first().hover();
+    await expect.poll(lighting).toEqual([lit, unlit]);
+    expect(await layout()).toEqual(resting);
+    await page.mouse.move(0, 0);
+    await links.first().focus();
+    await page.keyboard.press('Tab');
+    await expect(links.last()).toBeFocused();
+    await expect.poll(lighting).toEqual([unlit, lit]);
+    expect(await layout()).toEqual(resting);
+  });
+}
 
 async function mockEditing(page: Page) {
   await mock(page);
@@ -934,14 +1074,14 @@ test('successful collection mutation invalidates statistics before the next visi
     await route.fulfill({ json: { data: statisticsData } });
   });
   await page.goto('/');
-  await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
+  await expectHomeStatistics(page);
   await page.goto('/collection/1/edit');
   await page.getByPlaceholder('Collection title').fill('Updated Kit');
   await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/collections$/);
   expect(await page.evaluate(() => localStorage.getItem('v2:collection_statistics'))).toBeNull();
   await page.goto('/');
-  await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
+  await expectHomeStatistics(page);
   expect(requests).toBe(2);
 });
 
@@ -1022,7 +1162,7 @@ test('statistics started before a mutation cannot overwrite the refreshed cache'
     await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/collections$/);
     await page.getByRole('link', { name: 'Go to Hobby Collection home page' }).click();
-    await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
+    await expectHomeStatistics(page, 31);
     await expect
       .poll(() =>
         page.evaluate(
@@ -3558,7 +3698,7 @@ for (const width of [390, 1280]) {
           .poll(() =>
             link.evaluate((node) => new DOMMatrixReadOnly(getComputedStyle(node).transform).m42),
           )
-          .toBeLessThan(-5);
+          .toBeCloseTo(-2, 1);
         await link.click();
         const savedOffset = await page.evaluate(
           (key) => JSON.parse(sessionStorage.getItem(`shelves:entry:${key}`)!).data.offset,
@@ -3593,7 +3733,7 @@ for (const width of [390, 1280]) {
       const response = envelope(
         Array.from({ length: 12 }, (_, i) => ({
           ...item(i + 1),
-          title: `Kit ${i + 1} with a long title that fills two caption lines`,
+          title: i === 0 ? 'Kit 1' : `Kit ${i + 1} with a long title that fills two caption lines`,
         })),
       );
       if (!new URL(route.request().url()).searchParams.has('category')) {
@@ -3641,6 +3781,10 @@ for (const width of [390, 1280]) {
         const artworkClearance = rows.map((row) => {
           const slots = Array.from(row.querySelectorAll('[data-shelf-artwork-slot]'));
           const cards = Array.from(row.querySelectorAll('[role="group"]'));
+          const captions = Array.from(row.querySelectorAll('[data-scene-part="caption"]'));
+          const gradeTops = captions.map(
+            (caption) => caption.lastElementChild!.getBoundingClientRect().top,
+          );
           const tallest = Math.max(...cards.map((card) => card.getBoundingClientRect().height));
           const slotHeight = slots[0].getBoundingClientRect().height;
           const ledge = row
@@ -3648,6 +3792,13 @@ for (const width of [390, 1280]) {
             .getBoundingClientRect();
           return {
             unused: slotHeight - tallest,
+            gradeOffset: Math.max(...gradeTops) - Math.min(...gradeTops),
+            titleOffsets: captions.map((caption, index) =>
+              Math.abs(
+                caption.firstElementChild!.getBoundingClientRect().left -
+                  cards[index].getBoundingClientRect().left,
+              ),
+            ),
             baselines: cards.map((card) =>
               Math.abs(card.getBoundingClientRect().bottom - ledge.top),
             ),
@@ -3672,6 +3823,8 @@ for (const width of [390, 1280]) {
     expect(layout.gap).toBe(16);
     for (const row of layout.artworkClearance) {
       expect(Math.abs(row.unused)).toBeLessThan(1);
+      expect(row.gradeOffset).toBeLessThan(1);
+      for (const distance of row.titleOffsets) expect(distance).toBeLessThan(1);
       for (const distance of row.baselines) expect(distance).toBeLessThan(1);
     }
     for (const caption of layout.captions) {

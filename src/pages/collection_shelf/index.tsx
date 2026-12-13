@@ -1,8 +1,7 @@
 import { Box, Text } from '@chakra-ui/react';
-import { BoxIcon, Clock, LayoutGrid, Package, Star } from 'lucide-react';
+import { List } from 'lucide-react';
 import ViewToggleButton from '@/layouts/hobby_showcase/ViewToggleButton';
-import StatisticsSection from '../collection_list/parts/StatisticsSection';
-import Shelf from './parts/Shelf';
+import { OverviewSummary, OverviewShelves } from './parts/Overview';
 import useCollectionShelves from './hooks/useCollectionShelves';
 import { useShelfRestoration } from './helpers/navigation';
 import { useShelfSceneReady, useShelfSceneCurrent } from '@/layouts/shelves/scene';
@@ -16,25 +15,6 @@ const CollectionShelf = () => {
   const { shelves, isLoading, isError } = useCollectionShelves();
   useShelfSceneReady(true);
   useShelfRestoration(true);
-  const shelfRows = shelves
-    ? [
-        {
-          category: 'gunpla' as const,
-          shelf: shelves.gunpla_shelf,
-          icon: BoxIcon,
-          accent: '#5B6CF6',
-        },
-        { category: 'figure' as const, shelf: shelves.figure_shelf, icon: Star, accent: '#805AD5' },
-        {
-          category: 'other-model-kit' as const,
-          shelf: shelves.other_model_kit_shelf,
-          icon: Package,
-          accent: '#38A169',
-        },
-        { category: undefined, shelf: shelves.backlog_shelf, icon: Clock, accent: '#D97706' },
-      ].filter(({ shelf }) => shelf?.items?.length)
-    : [];
-
   const pageTitle = 'Hobby Collection Showcase';
   const pageDescription =
     'Explore my personal collection of model kits, custom builds, and hobby projects.';
@@ -74,13 +54,7 @@ const CollectionShelf = () => {
           gap={{ base: 7, md: 8 }}
         >
           <ScenePart role="summary">
-            <Text as="h1" tabIndex={-1} color="white" textStyle="homeTitle">
-              My Collection
-            </Text>
-            <Text color="shelves.muted" textStyle="body">
-              Gunpla, figures &amp; model kits
-            </Text>
-            <StatisticsSection variant="dark" />
+            <OverviewSummary />
           </ScenePart>
 
           {isLoading && (
@@ -96,24 +70,7 @@ const CollectionShelf = () => {
             </Text>
           )}
 
-          {!isLoading && !isError && shelfRows.length > 0 && (
-            <Box display="flex" flexDirection="column" gap={{ base: 5, md: 6 }}>
-              {shelfRows.map(({ category, shelf, icon, accent }, index) => (
-                <Shelf
-                  category={category}
-                  order={index}
-                  key={shelf.name}
-                  shelf={shelf}
-                  icon={icon}
-                  accent={accent}
-                />
-              ))}
-            </Box>
-          )}
-
-          {!isLoading && !isError && shelfRows.length === 0 && (
-            <Text color="whiteAlpha.800">No shelf items found.</Text>
-          )}
+          {!isLoading && !isError && <OverviewShelves shelves={shelves} />}
         </ShelfPageContainer>
       </Box>
 
@@ -132,7 +89,8 @@ const CollectionShelf = () => {
           floating={false}
           to="/classic"
           label="Switch to Classic View"
-          icon={LayoutGrid}
+          icon={List}
+          caption="Classic"
         />
       </ScenePart>
     </>

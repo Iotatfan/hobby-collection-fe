@@ -1,5 +1,4 @@
 import { Box, Image, Link, Text } from '@chakra-ui/react';
-import { motion, useReducedMotion } from 'framer-motion';
 import { memo, useMemo } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { IDisplaySize, IShelfItem as ShelfItemData } from '@/libs/collection/collection';
@@ -32,12 +31,25 @@ interface ShelfItemProps {
   contained?: boolean;
 }
 
-const MotionLink = motion.create(Link);
+const lightingLayer = {
+  content: '""',
+  position: 'absolute',
+  pointerEvents: 'none',
+  opacity: 0,
+  transition: `opacity ${shelfMotion.hoverDuration}s ease`,
+  _motionReduce: { transition: 'none' },
+} as const;
+
+const illuminated = {
+  _motionSafe: { transform: 'translateY(-2px)' },
+  _before: { opacity: 1 },
+  _after: { opacity: 1 },
+  '& > [role="group"]::after': { opacity: 1 },
+} as const;
 
 const ShelfItem = ({ item, index = 0, clickable = true, contained = false }: ShelfItemProps) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const reducedMotion = useReducedMotion();
   const destination = `/item/${item.id}/${slugify(item.title)}`;
   const dimensions = getShelfImageDimensions(item.cover);
   // Scene phase and bridge bookkeeping updates should not rebuild unchanged artwork.
@@ -61,27 +73,19 @@ const ShelfItem = ({ item, index = 0, clickable = true, contained = false }: She
         borderWidth="1px"
         borderColor="whiteAlpha.400"
         bg="gray.900"
-        boxShadow="0 16px 30px rgba(0, 0, 0, 0.5)"
+        boxShadow="shelfContact"
         cursor={clickable ? 'pointer' : 'default'}
-        opacity={1}
-        _before={{
-          content: '""',
-          position: 'absolute',
-          inset: 0,
-          zIndex: 1,
-          boxShadow: 'inset 14px 0 20px rgba(255,255,255,0.16)',
-          pointerEvents: 'none',
-        }}
-        _after={{
-          content: '""',
-          position: 'absolute',
-          inset: 0,
-          bg: 'whiteAlpha.100',
-          opacity: 0,
-          transition: `opacity ${shelfMotion.hoverDuration}s ease`,
-          pointerEvents: 'none',
-        }}
-        _hover={clickable ? { _after: { opacity: 1 } } : undefined}
+        _after={
+          clickable
+            ? {
+                ...lightingLayer,
+                inset: 0,
+                borderRadius: 'inherit',
+                borderWidth: '1px',
+                borderColor: 'shelves.rim',
+              }
+            : undefined
+        }
       >
         <Image
           src={cloudinarySizes(item.cover).cover}
@@ -113,7 +117,7 @@ const ShelfItem = ({ item, index = 0, clickable = true, contained = false }: She
     <>
       <Box data-shelf-artwork-slot="" display="flex" alignItems="flex-end" minW={0}>
         {clickable ? (
-          <MotionLink
+          <Link
             focusRing="none"
             focusVisibleRing="outside"
             asChild
@@ -121,13 +125,32 @@ const ShelfItem = ({ item, index = 0, clickable = true, contained = false }: She
             display="inline-flex"
             w="max-content"
             flexShrink={1}
-            initial={false}
-            animate={{ y: 0, scale: 1 }}
-            whileHover={reducedMotion ? undefined : { y: -6, scale: 1.025 }}
-            transition={{ duration: shelfMotion.hoverDuration, ease: shelfMotion.ease }}
             minW={0}
             maxW="full"
-            _hover={{ textDecoration: 'none' }}
+            position="relative"
+            borderRadius="sm"
+            focusRingColor="shelves.link"
+            transition={`transform ${shelfMotion.hoverDuration}s ease`}
+            _motionReduce={{ transition: 'none' }}
+            _before={{
+              ...lightingLayer,
+              zIndex: 2,
+              inset: '-2.25rem -10% 0',
+              bgImage: 'radial-gradient(ellipse at 50% 0%, {colors.shelves.beam}, transparent 78%)',
+              maskImage:
+                'conic-gradient(from 135deg at 50% -12%, transparent, black 28deg 62deg, transparent 90deg)',
+            }}
+            _after={{
+              ...lightingLayer,
+              top: '100%',
+              left: '-8%',
+              width: '116%',
+              height: 5,
+              bgImage:
+                'radial-gradient(ellipse at 50% 12%, {colors.shelves.reflection}, transparent 72%)',
+            }}
+            _hover={{ ...illuminated, textDecoration: 'none' }}
+            _focusVisible={illuminated}
           >
             <RouterLink
               onMouseEnter={() => warmShelfRoute(destination)}
@@ -159,7 +182,7 @@ const ShelfItem = ({ item, index = 0, clickable = true, contained = false }: She
             >
               {card}
             </RouterLink>
-          </MotionLink>
+          </Link>
         ) : (
           card
         )}
@@ -170,11 +193,17 @@ const ShelfItem = ({ item, index = 0, clickable = true, contained = false }: She
         pt={{ base: '30px', md: '34px' }}
         color="shelves.text"
       >
-        <Text textStyle="itemTitle" lineClamp={2} overflowWrap="anywhere" title={item.title}>
+        <Text
+          textStyle="shelfItemTitle"
+          minH="2.4rem"
+          lineClamp={2}
+          overflowWrap="anywhere"
+          title={item.title}
+        >
           {item.title}
         </Text>
         {typeCategory(item.type?.name) === 'gunpla' && (
-          <Text textStyle="metadata" color="shelves.muted" mt={1} lineClamp={1}>
+          <Text textStyle="shelfTechnical" color="shelves.muted" mt={1} lineClamp={1}>
             {[
               item.type?.grade?.short_name?.toLowerCase() !== 'no grade'
                 ? item.type?.grade?.short_name

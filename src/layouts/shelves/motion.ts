@@ -13,7 +13,7 @@
   maxEntranceDelay: 0.04,
   rowDuration: 0.18,
   galleryDuration: 0.22,
-  hoverDuration: 0.14,
+  hoverDuration: 0.22,
   filterExitDuration: 0.25,
   filterRegroupDuration: 0.375,
 };

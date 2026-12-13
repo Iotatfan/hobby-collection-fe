@@ -24,6 +24,8 @@ export function ShelfSkeletonRows({
             <Skeleton h="28px" w="180px" mb={5} animation={reduced ? 'none' : undefined} />
           )}
           <Grid
+            position="relative"
+            zIndex={1}
             templateColumns={`repeat(${rowSize}, minmax(0, 1fr))`}
             alignItems="end"
             gap={{ base: 4, md: 7 }}
@@ -41,11 +43,7 @@ export function ShelfSkeletonRows({
               />
             ))}
           </Grid>
-          <Box
-            h={{ base: '24px', md: '28px' }}
-            borderRadius="sm"
-            bg="linear-gradient(180deg,#c08a52,#81512d 48%,#4c2c19)"
-          />
+          <Box position="relative" h={{ base: '24px', md: '28px' }} layerStyle="acrylicLedge" />
           <Box
             h={{
               base: `calc(${shelfCaptionHeight} - 24px)`,

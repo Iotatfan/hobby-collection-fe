@@ -1,7 +1,5 @@
 import { ShelfSkeletonRows } from '@/layouts/shelves/ShelfLoadingParts';
 import { Box, Button, Flex, Image, Skeleton, Text } from '@chakra-ui/react';
-import { Clock } from 'lucide-react';
-import StatisticsSection from '@/pages/collection_list/parts/StatisticsSection';
 import { useReducedMotion } from 'framer-motion';
 import { useShelfLocation, useShelfSceneReady } from '@/layouts/shelves/scene';
 import {
@@ -9,12 +7,11 @@ import {
   useLoadingFocusHandoff,
   type ShelfNavigation,
 } from '@/pages/collection_shelf/helpers/navigation';
-import { categories, isCategory } from '@/pages/collection_shelf/helpers/categories';
 import { getCachedCollectionShelves } from '@/utils/collectionCaches';
 import { cloudinarySizes } from '@/utils/cloudinary';
 import ShelfPageContainer from '@/layouts/shelves/ShelfPageContainer';
 import ShelfDetailLayout from '@/layouts/shelves/ShelfDetailLayout';
-import Shelf from '@/pages/collection_shelf/parts/Shelf';
+import { OverviewSummary, OverviewShelves } from '@/pages/collection_shelf/parts/Overview';
 
 export function DetailLoading({ error, retry }: { error?: string; retry?: () => void }) {
   const location = useShelfLocation();
@@ -118,31 +115,9 @@ function OverviewLoading() {
       aria-busy="true"
     >
       <Box>
-        <Text as="h1" tabIndex={-1} textStyle="homeTitle">
-          My Collection
-        </Text>
-        <StatisticsSection variant="dark" />
+        <OverviewSummary />
       </Box>
-      {cached ? (
-        <>
-          {Object.entries(categories).map(([slug, config]) =>
-            cached[config.key]?.items?.length ? (
-              <Shelf
-                key={config.key}
-                category={isCategory(slug) ? slug : undefined}
-                shelf={cached[config.key]}
-                icon={config.icon}
-                accent={config.accent}
-              />
-            ) : null,
-          )}
-          {cached.backlog_shelf?.items?.length > 0 && (
-            <Shelf shelf={cached.backlog_shelf} icon={Clock} accent="#D97706" />
-          )}
-        </>
-      ) : (
-        <ShelfSkeletonRows />
-      )}
+      {cached ? <OverviewShelves shelves={cached} /> : <ShelfSkeletonRows />}
       <Text role="status">Loading shelves...</Text>
     </ShelfPageContainer>
   );

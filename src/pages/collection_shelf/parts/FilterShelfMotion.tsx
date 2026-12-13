@@ -188,7 +188,6 @@ class ShelfMotionBoundary extends Component<Props> {
       <Box
         ref={this.root}
         position="relative"
-        overflowX="clip"
         onPointerDownCapture={() => this.cancel()}
         onKeyDownCapture={() => this.cancel()}
       >

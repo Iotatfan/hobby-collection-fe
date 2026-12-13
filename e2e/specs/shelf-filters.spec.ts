@@ -385,6 +385,34 @@ test('restored filters can be cleared during metadata loading and after an optio
   await expect(toolbar.getByRole('status')).toHaveText('18 items');
 });
 
+for (const width of [390, 1280]) {
+  test(`category ledge bevels extend into both gutters at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await setup(page);
+    await page.goto('/shelf/gunpla');
+    await settled(page);
+    const ledge = active(page).locator('[data-scene-ledge]').first();
+    await expect(ledge).toBeVisible();
+    const edges = await ledge.evaluate((node) => {
+      const { left, right, top } = node.getBoundingClientRect();
+      // Hit-test the painted pseudo-elements so ancestor clipping is detected too.
+      const previous = node.style.pointerEvents;
+      node.style.pointerEvents = 'auto';
+      try {
+        return [left - 4, right + 4].map((x) => ({
+          rear: document.elementFromPoint(x, top - 8) === node,
+          bevel: document.elementFromPoint(x, top + 4) === node,
+          fascia: document.elementFromPoint(x, top + 10) === node,
+        }));
+      } finally {
+        node.style.pointerEvents = previous;
+      }
+    });
+    for (const edge of edges) expect(edge).toEqual({ rear: false, bevel: true, fascia: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
+
 test('regroups across rows, keeps ledges anchored, and clears interrupted exit layers', async ({
   page,
 }) => {
@@ -546,7 +574,7 @@ for (const width of [1280, 820, 375]) {
     const indicator = option.locator('[data-part="item-indicator"]');
     await expect(indicator).toBeVisible();
     await expect(indicator).toHaveCSS('color', 'rgb(255, 255, 255)');
-    await expect(page.getByRole('menu')).toHaveCSS('background-color', 'rgb(10, 25, 47)');
+    await expect(page.getByRole('menu')).toHaveCSS('background-color', 'rgb(14, 17, 22)');
     await expect(page.getByRole('menu')).toHaveAttribute('data-placement', 'bottom-start');
     await expect(page.getByRole('menu')).toHaveCSS('opacity', '1');
     await expect

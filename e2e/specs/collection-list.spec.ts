@@ -30,35 +30,46 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('Shelves, Classic and admin share the locally served Geist font', async ({ page }) => {
+test('Shelves serves Plus Jakarta Sans locally while Classic and admin retain Geist', async ({
+  page,
+}) => {
   await page.route('**/collection?*', (route) =>
     route.fulfill({ json: { data: { collections: [collection(1, 'First item')] } } }),
   );
   await page.route('**/collection/shelves*', (route) => route.fulfill({ json: { data: {} } }));
-  const fontResponse = page.waitForResponse(
-    (response) =>
-      new URL(response.url()).pathname.endsWith('geist-latin-wght-normal.woff2') ||
-      /\/geist-latin-wght-normal-[^/]+\.woff2$/.test(new URL(response.url()).pathname),
+  const fontResponse = page.waitForResponse((response) =>
+    /\/plus-jakarta-sans-latin-wght-normal(?:-[^/]+)?\.woff2$/.test(
+      new URL(response.url()).pathname,
+    ),
   );
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto('/');
   const homeTitle = page.getByRole('heading', { name: 'My Collection' });
   await expect(homeTitle).toHaveCSS('font-size', '30px');
-  await expect(homeTitle).toHaveCSS('font-weight', '700');
+  await expect(homeTitle).toHaveCSS('font-weight', '600');
+  await expect(homeTitle).toHaveCSS('font-family', /Plus Jakarta Sans Variable/);
   const font = await fontResponse;
   expect(font.ok()).toBe(true);
   expect(new URL(font.url()).origin).toBe(new URL(page.url()).origin);
-  const geistLoaded = await page.evaluate(async () => {
-    const faces = await document.fonts.load('700 30px "Geist Variable"', 'My Collection');
+  const jakartaLoaded = await page.evaluate(async () => {
+    const faces = await document.fonts.load(
+      '600 30px "Plus Jakarta Sans Variable"',
+      'My Collection',
+    );
     return faces.some((face) => face.status === 'loaded');
   });
-  expect(geistLoaded).toBe(true);
+  expect(jakartaLoaded).toBe(true);
 
   await page.goto('/classic');
   const itemTitle = page.getByRole('heading', { name: 'First item' });
   await expect(itemTitle).toHaveCSS('font-family', /Geist Variable/);
   await expect(itemTitle).toHaveCSS('font-size', '16px');
   await expect(itemTitle).toHaveCSS('font-weight', '600');
+  const geistLoaded = await page.evaluate(async () => {
+    const faces = await document.fonts.load('600 16px "Geist Variable"', 'First item');
+    return faces.some((face) => face.status === 'loaded');
+  });
+  expect(geistLoaded).toBe(true);
 
   await page.goto('/admin/login');
   const adminTitle = page.getByRole('heading', { name: 'Admin sign in' });

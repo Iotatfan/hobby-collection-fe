@@ -1,5 +1,5 @@
-import { Box, IconButton } from '@chakra-ui/react';
-import { motion } from 'framer-motion';
+import { Box, Button, IconButton, Text } from '@chakra-ui/react';
+import { motion, useReducedMotion } from 'framer-motion';
 import type { LucideIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -10,10 +10,47 @@ interface ViewToggleButtonProps {
   label: string;
   icon: LucideIcon;
   floating?: boolean;
+  caption?: string;
 }
 
-const ViewToggleButton = ({ to, label, icon: Icon, floating = true }: ViewToggleButtonProps) => {
+const ViewToggleButton = ({
+  to,
+  label,
+  icon: Icon,
+  floating = true,
+  caption,
+}: ViewToggleButtonProps) => {
   const navigate = useNavigate();
+  const reduced = useReducedMotion();
+
+  if (caption) {
+    return (
+      <Button
+        id="view-toggle-btn"
+        aria-label={label}
+        title={label}
+        onClick={() => navigate(to)}
+        layerStyle="shelfPanel"
+        variant="plain"
+        color="shelves.text"
+        borderRadius="full"
+        h={12}
+        minW={12}
+        px={{ base: 0, md: 4 }}
+        gap={2}
+        focusVisibleRing="outside"
+        focusRingColor="shelves.link"
+        _hover={{ bg: 'shelves.raised', borderColor: 'shelves.link' }}
+        _active={{ bg: 'shelves.surface' }}
+        _motionReduce={{ transition: 'none' }}
+      >
+        <Icon aria-hidden="true" />
+        <Text as="span" hideBelow="md">
+          {caption}
+        </Text>
+      </Button>
+    );
+  }
 
   return (
     <MotionBox
@@ -22,8 +59,8 @@ const ViewToggleButton = ({ to, label, icon: Icon, floating = true }: ViewToggle
       right={floating ? { base: '24px', md: '32px' } : undefined}
       zIndex={1000}
       animate={{ opacity: 1, scale: 1, y: 0 }}
-      whileHover={{ scale: 1.1 }}
-      whileTap={{ scale: 0.92 }}
+      whileHover={reduced ? undefined : { scale: 1.1 }}
+      whileTap={reduced ? undefined : { scale: 0.92 }}
     >
       <IconButton
         id="view-toggle-btn"
