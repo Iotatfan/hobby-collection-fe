@@ -97,6 +97,15 @@ const customConfig = defineConfig({
     textStyles,
     layerStyles: {
       acrylicLedge: { value: acrylicLedge },
+      galleryControl: {
+        value: {
+          backgroundColor: 'shelves.surface/80',
+          borderWidth: '1px',
+          borderColor: 'shelves.glass',
+          backdropFilter: 'blur(12px)',
+          color: 'shelves.text',
+        },
+      },
       shelfPanel: {
         value: {
           backgroundColor: 'shelves.panel',
@@ -127,6 +136,9 @@ const customConfig = defineConfig({
         shelfMono: { value: '"JetBrains Mono Variable", ui-monospace, monospace' },
       },
       shadows: {
+        selectedThumbnail: {
+          value: '0 0 0 1px {colors.shelves.link}, 0 0 10px {colors.shelves.beam}',
+        },
         shelfContact: { value: '0 2px 4px rgba(0,0,0,.55), 0 6px 10px -4px rgba(0,0,0,.65)' },
       },
       colors: {

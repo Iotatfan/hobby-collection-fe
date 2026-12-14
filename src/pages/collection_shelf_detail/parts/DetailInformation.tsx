@@ -10,6 +10,18 @@ import ReleaseBadge from '@/pages/collection_list/parts/ReleaseBadge';
 import { formatBuiltDateLabel } from '@/utils/date';
 
 const MotionBox = motion.create(Box);
+const badgeStyles = {
+  borderRadius: 'full',
+  px: 3,
+  py: 1,
+  minH: 7,
+  maxW: 'full',
+  whiteSpace: 'normal',
+  overflowWrap: 'anywhere',
+  fontSize: 'xs',
+  fontWeight: 'semibold',
+} as const;
+
 export default function DetailInformation({
   collection,
   fade,
@@ -38,6 +50,8 @@ export default function DetailInformation({
   const rawScale = collection.type?.scale?.trim();
   const scale = rawScale && rawScale.toLowerCase() !== 'unknown scale' ? rawScale : undefined;
   const grade = resolveGradeBadge(collection.type?.grade?.name, scale, collection.type?.name);
+  const release = collection.release_type?.name?.trim();
+  const showRelease = release && release.toLowerCase() !== 'regular';
   const acquired = ['1', '2'].includes(String(collection.status));
   const date = formatBuiltDateLabel(acquired ? collection.acquired_at : collection.built_at);
   const specs = [
@@ -45,38 +59,27 @@ export default function DetailInformation({
     ['Brand', collection.manufacturer?.name],
     ['Series', collection.series?.name],
     [acquired ? 'Acquired on' : 'Completed on', date],
-  ];
+  ].filter(([, value]) => value);
   const addons = buildAddonLabels(collection.addons);
   return (
     <>
-      {(grade.shouldShow || collection.release_type?.name) && (
-        <HStack>
+      {(grade.shouldShow || showRelease) && (
+        <HStack flexWrap="wrap" maxW="full">
           {grade.shouldShow && (
             <Badge
-              variant="solid"
-              bg="cyan.900"
+              {...badgeStyles}
+              bg="cyan.400/15"
+              borderWidth="1px"
+              borderColor="cyan.300/30"
               color="cyan.100"
-              fontSize="sm"
-              fontWeight="bold"
-              px={1.5}
-              py={1}
             >
               {grade.label}
             </Badge>
           )}
-          {collection.release_type?.name && (
-            <ReleaseBadge
-              release={collection.release_type.name}
-              hideRegular
-              fontSize="sm"
-              fontWeight="bold"
-              px={1.5}
-              py={1}
-            />
-          )}
+          {showRelease && <ReleaseBadge release={release} {...badgeStyles} hideRegular />}
         </HStack>
       )}
-      <Text as="h1" tabIndex={-1} textStyle="pageTitle">
+      <Text as="h1" tabIndex={-1} textStyle="shelfPageTitle" maxW="full" overflowWrap="anywhere">
         {collection.title}
       </Text>
       <MotionBox
@@ -96,7 +99,7 @@ export default function DetailInformation({
               <Text
                 ref={description}
                 textStyle="body"
-                color="whiteAlpha.900"
+                color="gray.300"
                 whiteSpace="pre-wrap"
                 overflowWrap="anywhere"
                 lineClamp={expanded ? 'none' : { base: 4, lg: 6 }}
@@ -108,7 +111,11 @@ export default function DetailInformation({
               <Button
                 size="sm"
                 variant="ghost"
-                color="whiteAlpha.900"
+                color="shelves.link"
+                aria-expanded={expanded}
+                focusVisibleRing="outside"
+                focusRingColor="shelves.link"
+                _hover={{ bg: 'shelves.glass' }}
                 w="full"
                 height="auto"
                 minH="44px"
@@ -120,29 +127,36 @@ export default function DetailInformation({
             )}
           </Box>
         )}
-        <Box w="full" h="1px" bg="whiteAlpha.200" mb={6} />
-        <Grid
-          templateColumns={{ base: '120px minmax(0, 1fr)', lg: '140px minmax(0, 1fr)' }}
-          columnGap={4}
-          rowGap={2}
-          pb={1}
-          w="full"
-        >
-          {specs
-            .filter(([, value]) => value)
-            .map(([label, value]) => (
+        {specs.length > 0 && (
+          <Grid
+            as="dl"
+            templateColumns={{ base: '{sizes.28} minmax(0, 1fr)', md: '{sizes.36} minmax(0, 1fr)' }}
+            columnGap={4}
+            rowGap={3}
+            borderTopWidth="1px"
+            borderColor="shelves.glass"
+            pt={6}
+            w="full"
+          >
+            {specs.map(([label, value]) => (
               <Box key={label} display="contents">
-                <Text textStyle="metadata" color="shelves.muted">
+                <Text as="dt" textStyle="metadata" color="shelves.muted">
                   {label}
                 </Text>
-                <Text textStyle="metadata" overflowWrap="anywhere">
+                <Text
+                  as="dd"
+                  textStyle="metadata"
+                  fontFamily={label === 'Scale' ? 'shelfMono' : undefined}
+                  overflowWrap="anywhere"
+                >
                   {value}
                 </Text>
               </Box>
             ))}
-        </Grid>
+          </Grid>
+        )}
         {addons.length > 0 || collection.features?.length || collection.modifications?.length ? (
-          <Box w="full" h="1px" bg="whiteAlpha.200" my={6} />
+          <Box w="full" h="1px" bg="shelves.glass" mt={specs.length ? 6 : 0} mb={6} />
         ) : null}
         {addons.length > 0 && (
           <Box mb={6} w="full">
@@ -150,7 +164,7 @@ export default function DetailInformation({
               Addons
             </Text>
             {addons.map((addon) => (
-              <Text key={addon} textStyle="body">
+              <Text key={addon} textStyle="body" overflowWrap="anywhere">
                 {addon}
               </Text>
             ))}
@@ -172,9 +186,10 @@ export default function DetailInformation({
                     <Box
                       key={tag.id}
                       px={3}
-                      py={1}
-                      borderWidth="1px"
-                      borderColor="whiteAlpha.300"
+                      py={1.5}
+                      maxW="full"
+                      overflowWrap="anywhere"
+                      layerStyle="shelfPanel"
                       rounded="full"
                       fontSize="sm"
                     >

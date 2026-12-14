@@ -11,7 +11,7 @@ interface Props {
   itemId: string;
   coverSelected?: boolean;
 }
-/** The v1 gallery-first layout, shared with the eager shelves loading state. */
+/** Keep the loading and loaded gallery frames identical for the artwork handoff. */
 export default function ShelfDetailLayout({
   hero,
   thumbnails,
@@ -50,7 +50,20 @@ export default function ShelfDetailLayout({
             minH={0}
             borderRadius="xl"
             overflow="hidden"
-            bg="shelves.raised"
+            bg="shelves.panel"
+            bgImage="linear-gradient(115deg, {colors.shelves.glow}, transparent 45%, {colors.shelves.surface})"
+            backdropFilter="blur(12px)"
+            _after={{
+              content: '""',
+              position: 'absolute',
+              inset: 0,
+              borderRadius: 'inherit',
+              borderWidth: '1px',
+              borderColor: 'shelves.glass',
+              borderTopWidth: 0,
+              pointerEvents: 'none',
+              zIndex: 1,
+            }}
           >
             {hero}
           </ScenePart>
@@ -65,7 +78,6 @@ export default function ShelfDetailLayout({
           data-detail-information=""
           flex={{ base: 'none', lg: '9 1 0' }}
           minW={0}
-          py={{ base: 0, lg: 6 }}
           flexDirection="column"
           justifyContent="flex-start"
           alignItems="start"

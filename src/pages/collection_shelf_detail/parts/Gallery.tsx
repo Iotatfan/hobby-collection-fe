@@ -1,5 +1,5 @@
 ﻿import { Box, Flex, IconButton, Image, Text } from '@chakra-ui/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ImageOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { shelfMotion } from '@/layouts/shelves/motion';
@@ -17,6 +17,21 @@ interface GalleryProps {
 
 type GalleryFrame = { key: string; source: string; name: string };
 const MotionBox = motion.create(Box);
+const arrowStyles = {
+  layerStyle: 'galleryControl',
+  position: 'absolute',
+  top: '50%',
+  transform: 'translateY(-50%)',
+  zIndex: 10,
+  variant: 'plain',
+  borderRadius: 'full',
+  boxSize: 11,
+  _hover: { bg: 'shelves.raised', borderColor: 'shelves.link' },
+  _active: { bg: 'shelves.surface' },
+  focusVisibleRing: 'outside',
+  focusRingColor: 'shelves.link',
+  _motionReduce: { transition: 'none' },
+} as const;
 
 function GalleryImage({ frame, current }: { frame: GalleryFrame; current: boolean }) {
   const [status, setStatus] = useState<'pending' | 'ready' | 'failed'>('pending');
@@ -116,13 +131,13 @@ export function GalleryHero({
             position="absolute"
             top={3}
             right={3}
-            bg="blackAlpha.800"
-            borderRadius="md"
+            layerStyle="galleryControl"
+            borderRadius="full"
             px={2.5}
             py={1}
-            fontSize="sm"
-            fontWeight="semibold"
-            lineHeight="1"
+            fontFamily="shelfMono"
+            fontSize="xs"
+            fontWeight="medium"
             zIndex={5}
           >
             {index + 1} / {images.length}
@@ -135,46 +150,61 @@ export function GalleryHero({
       {images.length > 1 && (
         <>
           <IconButton
+            {...arrowStyles}
             aria-label="Previous image"
             onClick={() => setIndex((index + images.length - 1) % images.length, -1)}
-            position="absolute"
             left={3}
-            top="50%"
-            transform="translateY(-50%)"
-            zIndex={10}
-            variant="ghost"
-            color="white"
-            bg="blackAlpha.800"
-            _hover={{ bg: 'black' }}
-            focusVisibleRing="outside"
-            borderRadius="full"
-            size="lg"
           >
-            <ChevronLeft size={28} />
+            <ChevronLeft aria-hidden="true" />
           </IconButton>
           <IconButton
+            {...arrowStyles}
             aria-label="Next image"
             onClick={() => setIndex((index + 1) % images.length, 1)}
-            position="absolute"
             right={3}
-            top="50%"
-            transform="translateY(-50%)"
-            zIndex={10}
-            variant="ghost"
-            color="white"
-            bg="blackAlpha.800"
-            _hover={{ bg: 'black' }}
-            focusVisibleRing="outside"
-            borderRadius="full"
-            size="lg"
           >
-            <ChevronRight size={28} />
+            <ChevronRight aria-hidden="true" />
           </IconButton>
         </>
       )}
     </>
   );
 }
+
+function ThumbnailImage({ source, alt }: { source: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <Flex
+        as="span"
+        role="img"
+        aria-label="Thumbnail unavailable"
+        title="Thumbnail unavailable"
+        align="center"
+        justify="center"
+        h="full"
+        color="shelves.muted"
+      >
+        <ImageOff aria-hidden="true" size={20} />
+      </Flex>
+    );
+  }
+  return (
+    <Image
+      src={cloudinarySizes(source).thumb}
+      alt={alt}
+      onError={() => setFailed(true)}
+      loading="lazy"
+      decoding="async"
+      w="full"
+      h="full"
+      objectFit="cover"
+      pointerEvents="none"
+      draggable={false}
+    />
+  );
+}
+
 export function GalleryThumbnails({
   title,
   cover,
@@ -197,25 +227,28 @@ export function GalleryThumbnails({
   useEffect(() => {
     const root = viewport.current;
     if (!root) return;
-    const measure = () => setOverflow(root.scrollWidth > root.clientWidth + 1);
+    const button = root.children[index] as HTMLElement | undefined;
+    const measure = () => {
+      const overflows = root.scrollWidth > root.clientWidth + 1;
+      setOverflow(overflows);
+      if (!overflows || !button || drag.current?.dragged) return;
+      // Keep the selection ring inside the gutter even when both sizes overflow.
+      const gutter = parseFloat(getComputedStyle(root).paddingLeft);
+      const start = button.offsetLeft - gutter;
+      const end = button.offsetLeft + button.offsetWidth + gutter;
+      if (start < root.scrollLeft) root.scrollLeft = start;
+      else if (end > root.scrollLeft + root.clientWidth) root.scrollLeft = end - root.clientWidth;
+    };
     measure();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     observer?.observe(root);
-    window.addEventListener('resize', measure);
+    if (button) observer?.observe(button);
+    if (!observer) window.addEventListener('resize', measure);
     return () => {
       observer?.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [images.length]);
-  useEffect(() => {
-    const root = viewport.current;
-    const button = root?.children[index] as HTMLElement | undefined;
-    if (!root || !button) return;
-    const start = button.offsetLeft;
-    if (start < root.scrollLeft) root.scrollLeft = start;
-    else if (start + button.offsetWidth > root.scrollLeft + root.clientWidth)
-      root.scrollLeft = start + button.offsetWidth - root.clientWidth;
-  }, [index, overflow]);
+  }, [images.length, index]);
   return (
     <Flex
       ref={viewport}
@@ -263,11 +296,11 @@ export function GalleryThumbnails({
       gap={2}
       overflowX="auto"
       px={2}
-      pb={1}
+      py={1}
       minW={0}
       w="full"
       justifyContent="safe center"
-      touchAction="pan-x"
+      touchAction="auto"
     >
       {images.map((image, imageIndex) => (
         <Box
@@ -279,14 +312,16 @@ export function GalleryThumbnails({
           borderRadius="lg"
           overflow="hidden"
           borderWidth="2px"
-          borderColor={index === imageIndex ? 'shelves.action' : 'transparent'}
-          opacity={1}
+          borderColor={index === imageIndex ? 'shelves.rim' : 'shelves.glass'}
+          boxShadow={index === imageIndex ? 'selectedThumbnail' : 'none'}
           position="relative"
           focusVisibleRing="inside"
-          focusRingColor="shelves.link"
-          _hover={{ opacity: 1 }}
-          transition="opacity 0.2s, border-color 0.2s"
-          bg="#16243b"
+          focusRingColor="shelves.amber"
+          _hover={{ borderColor: 'shelves.link' }}
+          transitionProperty="border-color"
+          transitionDuration="fast"
+          _motionReduce={{ transition: 'none' }}
+          bg="shelves.raised"
         >
           <button
             type="button"
@@ -306,23 +341,14 @@ export function GalleryThumbnails({
                 right={0}
                 bg="blackAlpha.800"
                 color="white"
-                fontSize="sm"
+                fontSize="xs"
+                py={0.5}
                 zIndex={1}
               >
                 Box art
               </Text>
             )}
-            <Image
-              src={cloudinarySizes(image).thumb}
-              alt={`${title} thumbnail ${imageIndex + 1}`}
-              loading="lazy"
-              decoding="async"
-              w="full"
-              h="full"
-              objectFit="cover"
-              pointerEvents="none"
-              draggable={false}
-            />
+            <ThumbnailImage source={image} alt={`${title} thumbnail ${imageIndex + 1}`} />
           </button>
         </Box>
       ))}

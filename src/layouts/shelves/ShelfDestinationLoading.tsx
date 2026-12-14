@@ -42,7 +42,7 @@ export function DetailLoading({ error, retry }: { error?: string; retry?: () => 
           )
         }
         thumbnails={
-          <Flex data-shelf-skeleton="thumbnails" aria-hidden="true" gap={2} justify="center" pb={1}>
+          <Flex data-shelf-skeleton="thumbnails" aria-hidden="true" gap={2} justify="center" py={1}>
             {[0, 1, 2].map((index) => (
               <Skeleton
                 key={index}
@@ -56,15 +56,27 @@ export function DetailLoading({ error, retry }: { error?: string; retry?: () => 
         }
         information={
           <>
-            <Skeleton aria-hidden="true" w="76px" h="28px" animation={animation} />
-            <Text as="h1" tabIndex={-1} textStyle="pageTitle">
+            <Skeleton aria-hidden="true" w={20} h={7} borderRadius="full" animation={animation} />
+            <Text
+              as="h1"
+              tabIndex={-1}
+              textStyle="shelfPageTitle"
+              maxW="full"
+              overflowWrap="anywhere"
+            >
               {preview?.title || 'Collection detail'}
             </Text>
             {error ? (
               <Box role="alert">
                 <Text color="red.300">{error}</Text>
                 {retry && (
-                  <Button mt={4} onClick={retry}>
+                  <Button
+                    mt={4}
+                    minH={11}
+                    focusVisibleRing="outside"
+                    focusRingColor="shelves.link"
+                    onClick={retry}
+                  >
                     Retry
                   </Button>
                 )}

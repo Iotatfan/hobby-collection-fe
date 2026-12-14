@@ -1294,7 +1294,10 @@ test('shelves detail follows v1 gallery layout and removes duplicate visible lab
           release_type: { id: 1, name: 'P-Bandai' },
           addons: [{ name: 'Stand', manufacturer: { name: 'Bandai' } }],
           features: [{ id: 1, name: 'Articulated' }],
-          modifications: [{ id: 2, name: 'Painted' }],
+          modifications: [
+            { id: 2, name: 'Painted' },
+            { id: 3, name: 'PanelLining'.repeat(8) },
+          ],
         },
       },
     }),
@@ -1308,6 +1311,34 @@ test('shelves detail follows v1 gallery layout and removes duplicate visible lab
   await expect(page.getByText('HG', { exact: true })).toHaveCount(1);
   await expect(page.getByText('P-Bandai', { exact: true })).toHaveCount(1);
   await expect(page.getByText('Box art - 1 of 2', { exact: true })).toHaveCount(0);
+  await settledWorkspace(page);
+  await page.evaluate(() => document.fonts.ready);
+  const stage = page.locator('[data-gallery-item]');
+  const grade = page.getByText('HG', { exact: true });
+  expect((await grade.boundingBox())!.y).toBeCloseTo((await stage.boundingBox())!.y, 0);
+  const rem = await page.evaluate(() =>
+    parseFloat(getComputedStyle(document.documentElement).fontSize),
+  );
+  const scale = page.getByText('Scale', { exact: true });
+  expect((await scale.boundingBox())!.width).toBeCloseTo(9 * rem, 0);
+  const info = page.locator('[data-detail-information]');
+  const fits = () => info.evaluate((node) => node.scrollWidth <= node.clientWidth);
+  expect(await fits()).toBe(true);
+
+  const cover = page.getByRole('button', { name: 'Show box art' });
+  const photo = page.getByRole('button', { name: 'Show photo 1' });
+  await cover.press('Enter');
+  await expect(cover).toHaveAttribute('aria-pressed', 'true');
+  await expect(stage).toHaveAttribute('data-gallery-kind', 'cover');
+  await page.keyboard.press('Tab');
+  await expect(photo).toBeFocused();
+  await expect(cover).not.toHaveCSS('box-shadow', 'none');
+  await page.keyboard.press('Space');
+  await expect(stage).toHaveAttribute('data-gallery-kind', 'photo');
+  await expect(cover).toHaveAttribute('aria-pressed', 'false');
+  await expect(cover).toHaveCSS('box-shadow', 'none');
+  await expect(photo).toHaveAttribute('aria-pressed', 'true');
+  await expect(photo).not.toHaveCSS('box-shadow', 'none');
   await page.getByRole('button', { name: 'View more', exact: true }).click();
   await expect(page.getByRole('button', { name: 'View less', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'View less', exact: true }).click();
@@ -1327,6 +1358,7 @@ test('shelves detail follows v1 gallery layout and removes duplicate visible lab
   }));
   expect(mobile.titleTop).toBeGreaterThanOrEqual(mobile.galleryBottom);
   expect(mobile.heroHeight).toBeCloseTo(mobile.viewport * 0.55, 0);
+  expect(await fits()).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: test.info().outputPath('v1-detail-mobile.png'), fullPage: true });
 });
@@ -1400,6 +1432,16 @@ test('long thumbnail strips keep the selected photo visible and support dragging
   await page.mouse.up();
   expect(await strip.evaluate((node) => node.scrollLeft)).toBeLessThan(before - 80);
   await expect(page.getByText('16 / 16', { exact: true })).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Previous image', exact: true }).click();
+  await page.getByRole('button', { name: 'Next image', exact: true }).click();
+  const last = page.getByRole('button', { name: 'Show photo 15', exact: true });
+  await expect(last).toHaveAttribute('aria-pressed', 'true');
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 320, height: 844 });
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await expect(last).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('Back and Forward interruption during a photo blend cleans up both image layers', async ({
