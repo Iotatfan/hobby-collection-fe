@@ -173,7 +173,11 @@ export default function CategoryScene({ data }: { data?: CategorySceneData }) {
                   'No items in this category.'
                 )
               ) : complete ? (
-                `All ${items.length} items shown.`
+                items.length === 1 ? (
+                  '1 item shown.'
+                ) : (
+                  `All ${items.length} items shown.`
+                )
               ) : (
                 `${items.length} of ${count} items shown.`
               )}

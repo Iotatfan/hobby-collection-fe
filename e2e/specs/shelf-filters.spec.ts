@@ -261,6 +261,27 @@ test('filters the complete category, combines fields and restores selections aft
   await expect(active(page).getByText('18 items', { exact: true })).toBeVisible();
 });
 
+for (const width of [375, 1280]) {
+  test(`category keeps search unmounted and loads later pages on demand at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const requests = await setup(page);
+    await page.goto('/shelf/gunpla');
+    await settled(page);
+    const scene = active(page);
+    const loadMore = scene.getByRole('button', { name: 'Load more' });
+    await expect(loadMore).toBeEnabled();
+    await expect(scene.locator('input[type="search"], [role="searchbox"]')).toHaveCount(0);
+    await expect(scene.locator('[data-filter-item]')).toHaveCount(12);
+    const offsets = () => requests.map((url) => Number(url.searchParams.get('offset')));
+    expect(offsets()).toEqual([0]);
+    await loadMore.click();
+    await expect(scene.locator('[data-filter-item]')).toHaveCount(18);
+    expect(offsets()).toEqual([0, 12]);
+  });
+}
+
 for (const category of Object.keys(keys) as Category[]) {
   test(`mobile ${category} controls expand inline and wrap`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });

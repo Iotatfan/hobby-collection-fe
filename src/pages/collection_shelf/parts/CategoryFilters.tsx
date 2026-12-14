@@ -15,6 +15,14 @@ type Field = { key: keyof ShelfFilters; label: string; options: Option[]; showAl
 const allOption = { id: 0, name: 'All' };
 const gradeShortcuts = ['HG', 'RG', 'MG'];
 
+const filterPill = {
+  layerStyle: 'shelfPanel',
+  borderRadius: 'full',
+  color: 'shelves.text',
+  _hover: { borderColor: 'shelves.sky', bg: 'shelves.raised' },
+  focusRingColor: 'shelves.link',
+} as const;
+
 function FilterDropdown({
   field,
   value,
@@ -52,13 +60,12 @@ function FilterDropdown({
       positioning={{ placement: 'bottom-start', gutter: 8 }}
     >
       <Flex
+        {...filterPill}
         minW={0}
         maxW="min(100%, {sizes.72})"
         align="stretch"
-        bg={selected ? 'whiteAlpha.100' : 'whiteAlpha.50'}
-        borderWidth="1px"
-        borderColor="shelves.border"
-        borderRadius="md"
+        bgColor={selected ? 'shelves.link/15' : 'shelves.panel'}
+        borderColor={selected ? 'shelves.link' : 'shelves.border'}
       >
         <Menu.Trigger asChild>
           <Button
@@ -70,10 +77,11 @@ function FilterDropdown({
             minH={11}
             minW={11}
             flex="1"
-            px={3}
-            color={selected ? 'white' : 'shelves.muted'}
+            px={{ base: 3, md: 2, lg: 3 }}
+            color={selected ? 'shelves.link' : 'shelves.text'}
             textStyle="controlLabel"
-            borderEndRadius={selected ? 'none' : 'md'}
+            borderStartRadius="full"
+            borderEndRadius={selected ? 'none' : 'full'}
             _hover={{ bg: 'whiteAlpha.100' }}
             _expanded={{ bg: 'whiteAlpha.100' }}
             textAlign="left"
@@ -96,6 +104,7 @@ function FilterDropdown({
             minW={11}
             flexShrink={0}
             borderStartRadius="none"
+            borderEndRadius="full"
             color="shelves.muted"
             _hover={{ bg: 'whiteAlpha.100', color: 'white' }}
             focusVisibleRing="inside"
@@ -119,7 +128,7 @@ function FilterDropdown({
             borderColor="whiteAlpha.200"
             borderRadius="lg"
             p={1.5}
-            boxShadow="0 16px 36px rgba(0, 0, 0, 0.5)"
+            boxShadow="xl"
             className="custom-scrollbar"
           >
             <Menu.RadioItemGroup
@@ -229,6 +238,7 @@ function CategoryFilters({
       variant="ghost"
       size="sm"
       minH={11}
+      px={{ base: 2, md: 3 }}
       color="shelves.link"
       _hover={{ bg: 'whiteAlpha.100' }}
       focusVisibleRing="outside"
@@ -244,6 +254,7 @@ function CategoryFilters({
 
   return (
     <Box mt={5}>
+      {/* TODO: Add title search when /collection/shelves supports filtered counts and pagination for title queries. */}
       <Flex
         as="nav"
         aria-label="Shelf categories"
@@ -258,12 +269,15 @@ function CategoryFilters({
             key={slug}
             asChild
             minH="44px"
-            px={3}
+            px={{ base: 1, md: 3 }}
             py={2}
-            fontWeight="medium"
-            color={slug === category ? 'white' : 'shelves.muted'}
+            fontSize="sm"
+            fontWeight={slug === category ? 'semibold' : 'medium'}
+            color={slug === category ? 'shelves.sky' : 'shelves.muted'}
             borderBottomWidth="2px"
-            borderColor={slug === category ? 'shelves.action' : 'transparent'}
+            borderColor={slug === category ? 'shelves.link' : 'transparent'}
+            _hover={{ color: 'shelves.text', textDecoration: 'none', bg: 'shelves.glow' }}
+            focusRingColor="shelves.link"
             focusVisibleRing="outside"
           >
             <RouterLink
@@ -294,23 +308,28 @@ function CategoryFilters({
             aria-label="Grade"
             w={{ base: 'full', md: 'auto' }}
             flexWrap="wrap"
-            gap={1}
+            gap={2}
           >
             {[{ label: 'All', id: undefined }, ...shortcuts].map(({ label, id }) => {
               const isAll = label === 'All';
               const selected = (isAll || id !== undefined) && filters.grade_id === id;
               return (
                 <Button
+                  {...filterPill}
                   key={label}
                   variant="ghost"
                   minW="44px"
                   minH="44px"
-                  px={3}
+                  px={{ base: 3, md: 2, lg: 3 }}
                   aria-pressed={selected}
                   disabled={!isAll && (id === undefined || data?.filtersLoading)}
-                  bg={selected ? 'shelves.action' : 'transparent'}
-                  color={selected ? 'white' : 'shelves.muted'}
-                  _hover={{ bg: selected ? 'shelves.action' : 'whiteAlpha.100' }}
+                  bgColor={selected ? 'shelves.link' : 'shelves.panel'}
+                  borderColor={selected ? 'shelves.link' : 'shelves.border'}
+                  color={selected ? 'shelves.surface' : 'shelves.text'}
+                  _hover={{
+                    bg: selected ? 'shelves.sky' : 'shelves.raised',
+                    borderColor: 'shelves.sky',
+                  }}
                   focusVisibleRing="outside"
                   onClick={() => data?.changeFilter('grade_id', id)}
                 >
@@ -321,16 +340,15 @@ function CategoryFilters({
           </Flex>
         )}
         <Button
+          {...filterPill}
           ref={toggleRef}
           display={{ base: 'inline-flex', md: 'none' }}
           variant="ghost"
           minH={11}
-          px={3}
+          px={2}
           aria-expanded={expanded}
           aria-controls={panelId}
-          color="whiteAlpha.900"
-          _hover={{ bg: 'whiteAlpha.100' }}
-          _expanded={{ bg: 'whiteAlpha.100' }}
+          _expanded={{ borderColor: 'shelves.link', color: 'shelves.link' }}
           focusVisibleRing="outside"
           onClick={() => setExpanded((value) => !value)}
         >
