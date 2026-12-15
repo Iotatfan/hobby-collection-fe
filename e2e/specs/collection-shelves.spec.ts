@@ -684,10 +684,7 @@ test('detail opens its source cover and metadata skeleton before data, then hydr
   }
 });
 
-test('wide and portrait shelf artwork keeps natural proportions without a padded frame', async ({
-  page,
-}) => {
-  await mock(page);
+async function mockMixedArtwork(page: Page) {
   await page.route('https://example.com/kit-*.png', (route) => {
     const portrait = route.request().url().includes('kit-2.png');
     const width = portrait ? 100 : 300;
@@ -697,6 +694,13 @@ test('wide and portrait shelf artwork keeps natural proportions without a padded
       body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#945145"/></svg>`,
     });
   });
+}
+
+test('wide and portrait shelf artwork keeps natural proportions without a padded frame', async ({
+  page,
+}) => {
+  await mock(page);
+  await mockMixedArtwork(page);
   await page.goto('/');
   for (const id of [1, 2]) {
     const box = page.getByRole('link', { name: `Kit ${id}`, exact: true });
@@ -3453,10 +3457,30 @@ test('resize during category bridge decoding releases stale work', async ({ page
 for (const width of [390, 820, 1100, 1700]) {
   test(`Shelves routes share container edges and gutters at ${width}px`, async ({ page }) => {
     await mock(page);
+    await mockMixedArtwork(page);
     await page.setViewportSize({ width, height: 1000 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    const main = page.getByRole('main');
+    const checkView = async (name: string) => {
+      await expect(main).toHaveCount(1);
+      await expect(main.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
+      await expect
+        .poll(() =>
+          main.locator('a:visible, button:visible').evaluateAll((controls) =>
+            controls.flatMap((control) => {
+              const rect = control.getBoundingClientRect();
+              return rect.width < 44 || rect.height < 44
+                ? [control.getAttribute('aria-label') || control.textContent]
+                : [];
+            }),
+          ),
+        )
+        .toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    };
     await page.goto('/');
     await settledWorkspace(page);
+    await checkView('My Collection');
     const bounds = () =>
       page.locator('[data-scene-active="true"] [data-shelf-container]').evaluate((node) => {
         const rect = node.getBoundingClientRect(),
@@ -3475,6 +3499,13 @@ for (const width of [390, 820, 1100, 1700]) {
     await page.getByRole('link', { name: /View all \d+ Gunpla items/ }).click();
     await settledWorkspace(page);
     await expect.poll(bounds).toEqual(overview);
+    await checkView('Gunpla');
+    await expect(main.getByRole('searchbox', { includeHidden: true })).toHaveCount(0);
+    const current = main
+      .getByRole('navigation', { name: 'Shelf categories' })
+      .locator('[aria-current="page"]');
+    await expect(current).toHaveCSS('border-bottom-left-radius', '0px');
+    await expect(current).toHaveCSS('border-bottom-right-radius', '0px');
     await page.getByRole('link', { name: 'Kit 1', exact: true }).click();
     await settledWorkspace(page);
     await expect.poll(bounds).toEqual(overview);
@@ -3484,6 +3515,26 @@ for (const width of [390, 820, 1100, 1700]) {
     await expect(page.getByRole('button', { name: /thumbnails/i })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Previous image', exact: true })).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Next image', exact: true })).toHaveCount(1);
+    await checkView('Kit 1');
+    const stage = main.locator('[data-gallery-item]');
+    expect(await stage.evaluate((node) => getComputedStyle(node, '::after').borderTopWidth)).toBe(
+      '0px',
+    );
+    const alphas = await stage.getByRole('button').evaluateAll((arrows) => {
+      // Resolve computed rgba() and color-mix() results without relying on CSS serialization.
+      const pixel = document.createElement('canvas').getContext('2d')!;
+      return arrows.map((arrow) => {
+        pixel.clearRect(0, 0, 1, 1);
+        pixel.fillStyle = getComputedStyle(arrow).backgroundColor;
+        pixel.fillRect(0, 0, 1, 1);
+        return pixel.getImageData(0, 0, 1, 1).data[3] / 255;
+      });
+    });
+    expect(alphas).toHaveLength(2);
+    for (const alpha of alphas) {
+      expect(alpha).toBeGreaterThan(0);
+      expect(alpha).toBeLessThan(0.75);
+    }
   });
 }
 

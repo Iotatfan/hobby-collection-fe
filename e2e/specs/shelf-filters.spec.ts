@@ -585,6 +585,10 @@ for (const width of [1280, 820, 375]) {
     await page.getByRole('menu').press('Home');
     const all = page.getByRole('menuitemradio', { name: 'All', exact: true });
     await expect(all).toHaveAttribute('data-highlighted', '');
+    await expect(all).toHaveCSS('outline-style', 'solid');
+    await expect(all).toHaveCSS('outline-width', '2px');
+    await expect(all).toHaveCSS('outline-offset', '-2px');
+    await expect(all).not.toHaveCSS('outline-color', 'rgba(0, 0, 0, 0)');
     await expect(all).toHaveCSS('color', 'rgb(255, 255, 255)');
     await option.click();
     await expect(active(page).getByText('2 of 4 items', { exact: true })).toBeVisible();

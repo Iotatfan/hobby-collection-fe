@@ -149,7 +149,13 @@ function FilterDropdown({
                   whiteSpace="normal"
                   overflowWrap="anywhere"
                   _checked={{ color: 'white', bg: 'whiteAlpha.100' }}
-                  _highlighted={{ bg: 'whiteAlpha.200', color: 'white' }}
+                  _highlighted={{
+                    bg: 'whiteAlpha.200',
+                    color: 'white',
+                    outline: '2px solid',
+                    outlineColor: 'shelves.link',
+                    outlineOffset: '-2px',
+                  }}
                 >
                   <Menu.ItemIndicator color="white" />
                   {option.name}
@@ -275,6 +281,7 @@ function CategoryFilters({
             fontWeight={slug === category ? 'semibold' : 'medium'}
             color={slug === category ? 'shelves.sky' : 'shelves.muted'}
             borderBottomWidth="2px"
+            borderBottomRadius="none"
             borderColor={slug === category ? 'shelves.link' : 'transparent'}
             _hover={{ color: 'shelves.text', textDecoration: 'none', bg: 'shelves.glow' }}
             focusRingColor="shelves.link"

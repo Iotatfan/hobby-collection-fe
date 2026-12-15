@@ -19,6 +19,7 @@ type GalleryFrame = { key: string; source: string; name: string };
 const MotionBox = motion.create(Box);
 const arrowStyles = {
   layerStyle: 'galleryControl',
+  bgColor: 'shelves.surface/55',
   position: 'absolute',
   top: '50%',
   transform: 'translateY(-50%)',
@@ -26,8 +27,8 @@ const arrowStyles = {
   variant: 'plain',
   borderRadius: 'full',
   boxSize: 11,
-  _hover: { bg: 'shelves.raised', borderColor: 'shelves.link' },
-  _active: { bg: 'shelves.surface' },
+  _hover: { bgColor: 'shelves.surface/70', borderColor: 'shelves.link' },
+  _active: { bgColor: 'shelves.surface/80' },
   focusVisibleRing: 'outside',
   focusRingColor: 'shelves.link',
   _motionReduce: { transition: 'none' },

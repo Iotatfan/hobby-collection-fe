@@ -471,6 +471,7 @@ export default function ShelvesWorkspace() {
   const departingCoverKey = cover?.ready ? cover.key : cancelledCoverKey;
   return (
     <Box
+      as="main"
       data-shelves-workspace=""
       data-transition-phase={phase}
       data-transition-generation={serial}
